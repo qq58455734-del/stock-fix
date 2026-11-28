@@ -225,11 +225,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <th class="py-3 px-3 text-right">成交價</th>
 
-<th class="py-3 px-3 text-right">損 益</th>
+<th class="py-3 px-3 text-right">損益</th>
 
-<th class="py-3 px-3 text-right">漲 跌</th>
+<th class="py-3 px-3 text-right">漲跌</th>
 
-<th class="py-3 px-3 text-right">漲 幅</th>
+<th class="py-3 px-3 text-right">漲幅</th>
 
 </tr>
 
@@ -1184,10 +1184,10 @@ function renderAll() {
 
   
   <td class="py-4 px-3 text-right font-bold ${mktPrice !== '' ? (mktPrice - avg >= 0 ? 'profit' : 'loss') : 'text-slate-700'}">
-    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(mktPrice - avg).toFixed(2)}` : '-'}
+    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(mktPrice - data.previousClose).toFixed(2)}` : '-'}
   </td>
   <td class="py-4 px-3 text-right font-bold ${mktPrice !== '' ? (mktPrice - avg >= 0 ? 'profit' : 'loss') : 'text-slate-700'}">
-    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(((mktPrice - avg) / avg) * 100).toFixed(2)}%` : '-'}
+    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(((mktPrice - data.previousClose) / mktPrice) * 100).toFixed(2)}%` : '-'}
   </td>
   </tr>`;
 
@@ -1605,7 +1605,8 @@ function importFile(event) {
 
         const totalCostVal = idxCost !== -1 ? parseNum(row[idxCost]) : (is16Col ? parseNum(row[7]) : NaN);
 
-
+        previousClose: Number(excelRow['昨日收盤價'])
+        
 
         let fee = 0;
 
