@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>個人股票交易與損益記帳本</title>
+<title>虛擬股票記帳本</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -21,45 +21,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 .profit { color: #dc2626; font-weight: bold; }
 
 .loss { color: #16a34a; font-weight: bold; }
-
-
-
-/* 固定於手機/桌面視窗右下角的返回頂端按鈕 */
-#backToTopButton {
-  position: fixed;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
-  z-index: 9999;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255,255,255,.45);
-  border-radius: 9999px;
-  color: #fff;
-  background: rgba(51, 65, 85, .58);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, .18);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(8px);
-  transition: opacity .22s ease, transform .22s ease, visibility .22s ease;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-#backToTopButton.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(0);
-}
-#backToTopButton:focus-visible { outline: 3px solid #818cf8; outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) {
-  #backToTopButton { transition: none; }
-}
 
 </style>
 
@@ -584,8 +545,8 @@ function parseSheetPercent(value) {
   const raw = String(value ?? '').trim();
   const num = parseExcelNum(raw);
   if (num === null) return null;
-  // CSV 若帶 % 符號即為百分點；若未帶符號且是小數，視為試算表百分比底值。
-  return raw.includes('%') ? num : (Math.abs(num) <= 1 ? num * 100 : num);
+  // 試算表「漲幅」欄已是百分點（如 0.34 代表 0.34%），不再乘以 100。
+  return num;
 }
 
 // 從 Google 試算表同步成交價，並依欄名直接讀取「漲跌」及「漲幅」。
@@ -1810,30 +1771,6 @@ function updateTxTypeColor(selectEl) { if (selectEl.value === 'BUY') { selectEl.
 
 updateTxTypeColor(document.getElementById('txType'))
 
-</script>
-
-
-
-<!-- 返回頂端：捲動頁面後才顯示，固定於視窗右下角 -->
-<button id="backToTopButton" type="button" aria-label="返回頁面頂端" title="返回頂端">
-  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
-</button>
-<script>
-(() => {
-  const button = document.getElementById('backToTopButton');
-  if (!button) return;
-  const updateButtonVisibility = () => {
-    button.classList.toggle('is-visible', window.scrollY > 280);
-  };
-  window.addEventListener('scroll', updateButtonVisibility, { passive: true });
-  window.addEventListener('pageshow', updateButtonVisibility);
-  button.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  });
-  updateButtonVisibility();
-})();
 </script>
 
 </body>
