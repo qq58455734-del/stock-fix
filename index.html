@@ -8,7 +8,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>個人股票交易與損益記帳本</title>
+<title>虛擬股票記帳本</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -225,11 +225,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <th class="py-3 px-3 text-right">成交價</th>
 
-<th class="py-3 px-3 text-right">損 益</th>
+<th class="py-3 px-3 text-right">損益</th>
 
-<th class="py-3 px-3 text-right">漲 跌</th>
+<th class="py-3 px-3 text-right">漲跌</th>
 
-<th class="py-3 px-3 text-right">漲 幅</th>
+<th class="py-3 px-3 text-right">漲幅</th>
 
 </tr>
 
@@ -237,7 +237,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <tbody id="holdingsBody" class="divide-y divide-slate-50 text-sm font-medium">
 
-<tr><td colspan="6" class="py-6 text-center text-slate-400 font-medium">尚無持股或交易紀錄</td></tr>
+<tr><td colspan="8" class="py-6 text-center text-slate-400 font-medium">尚無持股或交易紀錄</td></tr>
 
 </tbody>
 
@@ -327,11 +327,15 @@ const STORAGE_KEY = 'stock_tracker_transactions_v6';
 
 const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v2';
 
+// 與成交價分開保存每日漲跌資料，避免影響既有庫存市價格式。
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v1';
+
 const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v1';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 
 let marketPrices = JSON.parse(localStorage.getItem(MARKET_PRICE_KEY)) || {};
+let marketChanges = JSON.parse(localStorage.getItem(MARKET_CHANGE_KEY)) || {};
 
 let currentPeriodTab = 'daily';
 
@@ -350,6 +354,41 @@ const now = new Date();
 const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 document.getElementById('txDate').value = localToday;
+
+// 安全轉數字；空值、'-' 或非數字回傳 null
+function parseExcelNum(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const cleaned = String(val).replace(/,/g, '').replace('%', '').trim();
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+// 直接格式化 Excel 的「漲跌」欄位（保留正負號與兩位小數）
+function formatDirectChange(rawVal) {
+  const num = parseExcelNum(rawVal);
+  if (num === null) return '--';
+  const sign = num > 0 ? '+' : '';
+  return `${sign}${num.toFixed(2)}`;
+}
+
+// 直接格式化 Excel 的「漲幅」欄位
+// 若 Excel 百分比是以小數儲存（如 -0.0019 代表 -0.19%），可傳入 { fromDecimal: true }
+function formatDirectChangePct(rawVal, { fromDecimal = false } = {}) {
+  const rawStr = String(rawVal ?? '').trim();
+  const num = parseExcelNum(rawStr);
+  if (num === null) return '--';
+
+  const pct = fromDecimal ? num * 100 : num;
+  const sign = pct > 0 ? '+' : '';
+  return `${sign}${pct.toFixed(2)}%`;
+}
+
+// 依「漲跌」數值決定樣式 class
+function getDirectTrendClass(rawVal) {
+  const num = parseExcelNum(rawVal);
+  if (num === null || num === 0) return 'flat';
+  return num > 0 ? 'up' : 'down';
+}
 
 
 
@@ -471,141 +510,138 @@ function initAutoUpdate() {
 
 
 
-// 從 Google 試算表 CSV 解析股價並自動對應更新 (silent=true 時不彈出 alert 干擾操作)
+// 解析 CSV（支援雙引號、逗號及欄位內換行）
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (ch === ',' && !quoted) {
+      row.push(cell.trim()); cell = '';
+    } else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some(v => v !== '')) rows.push(row);
+      row = []; cell = '';
+    } else cell += ch;
+  }
+  row.push(cell.trim());
+  if (row.some(v => v !== '')) rows.push(row);
+  return rows;
+}
 
+function normalizeHeader(value) {
+  return String(value ?? '').replace(/[\s　_\-]/g, '').replace(/[()（）]/g, '').toLowerCase();
+}
+
+function findHeaderIndex(headers, candidates) {
+  return headers.findIndex(h => candidates.includes(normalizeHeader(h)));
+}
+
+function parseSheetPercent(value) {
+  const raw = String(value ?? '').trim();
+  const num = parseExcelNum(raw);
+  if (num === null) return null;
+  // 試算表「漲幅」欄已是百分點（如 0.34 代表 0.34%），不再乘以 100。
+  return num;
+}
+
+// 從 Google 試算表同步成交價，並依欄名直接讀取「漲跌」及「漲幅」。
+// 漲跌絕不使用成交價減平均成本推算。
 async function fetchAllStockPrices(silent = false) {
-
   const { inventory } = calculatePortfolio();
-
   const activeSymbols = Object.keys(inventory).filter(k => inventory[k].shares > 0);
-
   if (activeSymbols.length === 0) {
-
     if (!silent) alert('目前沒有持有中的股票庫存！');
-
     return;
-
   }
 
   const statusEl = document.getElementById('lastSyncTime');
-
   if (statusEl) statusEl.textContent = '同步中...';
 
-
-
   try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL + '&t=' + Date.now());
+    if (!response.ok) throw new Error(`試算表回應錯誤：${response.status}`);
+    const rows = parseCSV(await response.text());
+    if (!rows.length) throw new Error('試算表 CSV 沒有資料');
 
-    const cacheBuster = "&t=" + Date.now();
-
-     const response = await fetch(GOOGLE_SHEET_CSV_URL + cacheBuster);
-
-    const csvText = await response.text();
-
-    const rows = csvText.split('\n').map(row => {
-
-      const matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
-
-      return matches ? matches.map(m => m.replace(/^"|"$/g, '').trim()) : row.split(',').map(s => s.trim());
-
-    });
-
-
+    // 找出含有漲跌、漲幅欄名的標題列；不假設標題一定在第一列。
+    const headerRowIndex = rows.findIndex(r =>
+      findHeaderIndex(r, ['漲跌', '漲跌價', '漲跌點數']) >= 0 &&
+      findHeaderIndex(r, ['漲幅', '漲跌幅', '漲幅百分比']) >= 0
+    );
+    const headers = headerRowIndex >= 0 ? rows[headerRowIndex] : [];
+    const codeIndex = findHeaderIndex(headers, ['股票代號', '代號', '股票代码', '證券代號', '代碼', 'symbol', 'code']);
+    const changeIndex = findHeaderIndex(headers, ['漲跌', '漲跌價', '漲跌點數']);
+    const pctIndex = findHeaderIndex(headers, ['漲幅', '漲跌幅', '漲幅百分比']);
+    const priceIndex = findHeaderIndex(headers, ['成交價', '現價', '市價', '最新價', '收盤價', '股價', 'price']);
 
     let updatedCount = 0;
-
     const foundPrices = {};
+    const foundChanges = {};
 
-    for (const row of rows) {
-
-      if (!row || row.length === 0) continue;
-
+    rows.forEach((row, rowIndex) => {
+      if (rowIndex === headerRowIndex || !row?.length) return;
       let parsedCode = null;
-
-      let parsedPrice = null;
-
-      for (const cell of row) {
-
-        const cleanCell = cell.replace(/[,\s]/g, '');
-
-        if ((!parsedCode && /^\d{4,6}[A-Z]{0,2}$/.test(cleanCell)) || /^\d{4}\.[A-Z]{2}$/.test(cleanCell)) {
-
-          parsedCode = cleanCell.replace(/\.[A-Z]{2}$/, '');
-
-        } else if (!parsedPrice && !isNaN(parseFloat(cleanCell)) && parseFloat(cleanCell) > 0) {
-
-          const num = parseFloat(cleanCell);
-
-          if (num > 0.1 && num < 1000000) {
-
-            parsedPrice = num;
-
+      if (codeIndex >= 0 && row[codeIndex]) {
+        const m = String(row[codeIndex]).toUpperCase().match(/\d{4,6}[A-Z]{0,2}/);
+        if (m) parsedCode = m[0];
+      }
+      if (!parsedCode) {
+        for (const cell of row) {
+          const clean = String(cell).replace(/[\s,]/g, '').toUpperCase();
+          if (/^\d{4,6}[A-Z]{0,2}$/.test(clean) || /^\d{4}\.[A-Z]{2}$/.test(clean)) {
+            parsedCode = clean.replace(/\.[A-Z]{2}$/, '');
+            break;
           }
-
         }
-
       }
+      if (!parsedCode) return;
 
-      if (parsedCode && parsedPrice !== null) {
-
-        foundPrices[normalizeSymbol(parsedCode)] = parsedPrice;
-
+      // 優先使用明確的成交價欄；沒有該欄時，沿用舊版掃描正數價格的方式。
+      let parsedPrice = priceIndex >= 0 ? parseExcelNum(row[priceIndex]) : null;
+      if (!(parsedPrice > 0)) {
+        for (const cell of row) {
+          const n = parseExcelNum(cell);
+          if (n !== null && n > 0.1 && n < 1000000) { parsedPrice = n; break; }
+        }
       }
+      const key = normalizeSymbol(parsedCode);
+      if (parsedPrice > 0) foundPrices[key] = parsedPrice;
 
-    }
-
-
+      const change = changeIndex >= 0 ? parseExcelNum(row[changeIndex]) : null;
+      const pct = pctIndex >= 0 ? parseSheetPercent(row[pctIndex]) : null;
+      if (change !== null || pct !== null) {
+        foundChanges[key] = { change, changePct: pct, syncedAt: Date.now() };
+      }
+    });
 
     for (const sym of activeSymbols) {
-
-      if (foundPrices[sym] !== undefined && foundPrices[sym] > 0) {
-
+      if (foundPrices[sym] > 0) {
         marketPrices[sym] = Number(foundPrices[sym].toFixed(2));
-
         updatedCount++;
-
       } else {
-
         console.warn(`未能在 CSV 資料中自動對應到代號 ${sym} 的價格。`);
-
       }
-
+      if (foundChanges[sym]) marketChanges[sym] = foundChanges[sym];
     }
-
-
 
     saveMarketPrices();
-
+    localStorage.setItem(MARKET_CHANGE_KEY, JSON.stringify(marketChanges));
     renderAll();
-
     const syncNow = new Date();
-
     const timeStr = `${String(syncNow.getHours()).padStart(2, '0')}:${String(syncNow.getMinutes()).padStart(2, '0')}:${String(syncNow.getSeconds()).padStart(2, '0')}`;
-
     if (statusEl) statusEl.textContent = `上次更新：${timeStr}`;
-
-    if (!silent) {
-
-      alert(`同步完成！共更新 ${updatedCount} 檔庫存股票的最新市價。`);
-
-    }
-
+    if (!silent) alert(`同步完成！共更新 ${updatedCount} 檔庫存股票的最新市價與可辨識的漲跌資料。`);
   } catch (err) {
-
     console.error('同步試算表股價失敗：', err);
-
     if (statusEl) statusEl.textContent = '自動同步失敗';
-
-    if (!silent) {
-
-      alert('同步失敗：' + err.message + '\n請確認您的 Google 試算表是否已成功設定為「發布到網路」並選擇 CSV 格式。');
-
-    }
-
+    if (!silent) alert('同步失敗：' + err.message + '\n請確認 Google 試算表已發布為 CSV。');
   }
-
 }
-
-
 
 function addTransaction() {
 
@@ -987,6 +1023,34 @@ function getCardPLClass(val) {
 
 }
 
+// 將 Excel 列的「漲跌」與「漲幅」直接掛載到持股資料列
+function attachExcelChangeFields(holdingItem, options = {}) {
+  const rawChange =holdingItem['漲跌'];
+  const rawChangePct =holdingItem['漲幅'];
+
+  return {
+    ...holdingItem,
+    changeDisplay: formatDirectChange(rawChange),
+    changePctDisplay: formatDirectChangePct(rawChangePct, options),
+    changeTrend: getDirectTrendClass(rawChange)
+  };
+}
+
+// 渲染「目前持股庫存統計」表格列（只對齊漲跌與漲幅兩欄，其餘欄位依你原本變數填入）
+function renderHoldingsTableRow(item) {
+  return `
+    <tr data-code="${item.code ?? ''}">
+      <td>${item.nameWithCode ?? ''}</td>
+      <td>${item.shares ?? ''}</td>
+      <td>${item.avgPrice ?? ''}</td>
+      <td>${item.totalCost ?? ''}</td>
+      <td>${item.tradePrice ?? ''}</td>
+      <td>${item.pnl ?? ''}</td>
+      <td class="col-change ${item.changeTrend ?? 'flat'}">${item.changeDisplay ?? '--'}</td>
+      <td class="col-change-pct ${item.changeTrend ?? 'flat'}">${item.changePctDisplay ?? '--'}</td>
+    </tr>
+  `;
+}
 
 
 function renderAll() {
@@ -1085,7 +1149,7 @@ function renderAll() {
 
   if (activeHoldings.length === 0) {
 
-    holdingsBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400 font-medium">尚無持股或交易紀錄</td></tr>';
+    holdingsBody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400 font-medium">尚無持股或交易紀錄</td></tr>';
 
   } else {
 
@@ -1120,11 +1184,11 @@ function renderAll() {
         <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
 
   
-  <td class="py-4 px-3 text-right font-bold ${mktPrice !== '' ? (mktPrice - avg >= 0 ? 'profit' : 'loss') : 'text-slate-700'}">
-    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(mktPrice - avg).toFixed(2)}` : '-'}
+  <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-slate-700'}">
+    ${marketChanges[normKey]?.change !== null && marketChanges[normKey]?.change !== undefined ? formatDirectChange(marketChanges[normKey].change) : '--'}
   </td>
-  <td class="py-4 px-3 text-right font-bold ${mktPrice !== '' ? (mktPrice - avg >= 0 ? 'profit' : 'loss') : 'text-slate-700'}">
-    ${mktPrice !== '' ? `${mktPrice - avg >= 0 ? '+' : ''}${(((mktPrice - avg) / avg) * 100).toFixed(2)}%` : '-'}
+  <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-slate-700'}">
+    ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
   </td>
   </tr>`;
 
@@ -1542,6 +1606,7 @@ function importFile(event) {
 
         const totalCostVal = idxCost !== -1 ? parseNum(row[idxCost]) : (is16Col ? parseNum(row[7]) : NaN);
 
+        previousClose: Number(row[idxMarketPrice])
 
 
         let fee = 0;
