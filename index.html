@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>虛擬股票記帳本</title>
+<title>學習股票記帳本</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -23,24 +23,24 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <!-- 頂部多層總覽卡片 -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-<div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white p-4 rounded-2xl shadow-lg shadow-purple-500/20">
+<div class="bg-gradient-to-br from-yellow-400 to-yellow-500 text-white p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
 <div class="text-indigo-100 text-xs font-medium mb-1">庫存損益</div>
 <div id="totalUnrealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white p-4 rounded-2xl shadow-lg shadow-blue-500/20">
+<div class="bg-gradient-to-br from-gray-800 to-gray-900 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
 <div class="text-blue-100 text-xs font-medium mb-1">累計已實現損益</div>
 <div id="totalRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 rounded-2xl shadow-lg shadow-orange-500/20">
+<div class="bg-gradient-to-br from-yellow-400 to-yellow-500 text-white p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
 <div class="text-amber-100 text-xs font-medium mb-1">總報酬率</div>
 <div id="totalReturnRate" class="text-xl sm:text-2xl font-black">0.00%</div>
 </div>
 
-<div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-4 rounded-2xl shadow-lg shadow-teal-500/20">
+<div class="bg-black text-white p-4 rounded-2xl shadow-lg shadow-teal-500/20">
 <div class="text-white text-xs font-medium mb-1">今日已實現損益</div>
-<div id="todayRealizedPL" style="color:#ffffff;" class="text-xl sm:text-2xl text-white font-black">$0</div>
+<div id="todayRealizedPL"  class="text-xl sm:text-2xl text-white font-black">$0</div>
 </div>
 </div>
 
@@ -120,13 +120,13 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <thead>
 <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
 <th class="py-3 px-3">股票代號/名稱</th>
-<th class="py-3 px-3 text-right">持有股數</th>
-<th class="py-3 px-3 text-right">平均價</th>
-<th class="py-3 px-3 text-right">庫存成本</th>
 <th class="py-3 px-3 text-right">成交價</th>
 <th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">漲跌</th>
 <th class="py-3 px-3 text-right">漲幅</th>
+<th class="py-3 px-3 text-right">持有股數</th>
+<th class="py-3 px-3 text-right">平均價</th>
+<th class="py-3 px-3 text-right">庫存成本</th>
 </tr>
 </thead>
 <tbody id="holdingsBody" class="divide-y divide-slate-50 text-sm font-medium">
@@ -516,7 +516,7 @@ function calculatePortfolio() {
     stockStats[normKey].label = displayNames[normKey];
 
     if (tx.type === 'BUY') {
-      const cost = (tx.price * tx.shares) + tx.fee;
+      const cost = (tx.price * tx.shares);
       item.shares += tx.shares;
       item.totalCost += cost;
     } else if (tx.type === 'SELL') {
@@ -676,9 +676,6 @@ function renderAll() {
       const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
       return `<tr class="hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
         <td class="py-4 px-3 text-pink-600 font-extrabold">${data.displayName || normKey}</td>
-        <td class="py-4 px-3 text-right text-slate-600">${data.shares.toLocaleString()}</td>
-        <td class="py-4 px-3 text-right text-slate-600">${avg.toFixed(2)}</td>
-        <td class="py-4 px-3 text-right text-slate-800 font-bold">$${formatCurrency(data.totalCost)}</td>
         <td class="py-4 px-3 text-right">
           <input type="number" step="0.01" value="${mktPrice}" placeholder="自動/手動輸入" onchange="updateMarketPrice('${normKey}', this.value)" class="w-32 text-right border border-slate-200 rounded-xl px-2.5 py-1 text-slate-700 font-semibold focus:ring-2 focus:ring-indigo-500 outline-none transition">
         </td>
@@ -689,6 +686,9 @@ function renderAll() {
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-slate-700'}">
           ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
         </td>
+        <td class="py-4 px-3 text-right text-slate-600">${data.shares.toLocaleString()}</td>
+        <td class="py-4 px-3 text-right text-slate-600">${avg.toFixed(2)}</td>
+        <td class="py-4 px-3 text-right text-slate-800 font-bold">$${formatCurrency(data.totalCost)}</td>
       </tr>`;
     }).join('');
   }
