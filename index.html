@@ -23,30 +23,30 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <!-- 頂部多層總覽卡片 -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-<div class="bg-gradient-to-br from-yellow-400 to-yellow-500 text-white p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
-<div class="text-indigo-100 text-xs font-medium mb-1">庫存損益</div>
+<div class="bg-gradient-to-br from-yellow-500 to-yellow-600 text-black p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
+<div class="text-gray-600 text-xs font-medium mb-1">庫存損益</div>
 <div id="totalUnrealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div class="bg-gradient-to-br from-gray-800 to-gray-900 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
+<div class="bg-gradient-to-br from-gray-500 to-gray-600 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
 <div class="text-blue-100 text-xs font-medium mb-1">累計已實現損益</div>
 <div id="totalRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div class="bg-gradient-to-br from-yellow-400 to-yellow-500 text-white p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
-<div class="text-amber-100 text-xs font-medium mb-1">總報酬率</div>
+<div class="bg-gradient-to-br from-yellow-500 to-yellow-600 text-black p-4 rounded-2xl shadow-lg shadow-yellow-500/20">
+<div class="text-gray-600 text-xs font-medium mb-1">總報酬率</div>
 <div id="totalReturnRate" class="text-xl sm:text-2xl font-black">0.00%</div>
 </div>
 
-<div class="bg-black text-white p-4 rounded-2xl shadow-lg shadow-teal-500/20">
-<div class="text-white text-xs font-medium mb-1">今日已實現損益</div>
-<div id="todayRealizedPL"  class="text-xl sm:text-2xl text-white font-black">$0</div>
+<div class="bg-gradient-to-br from-gray-500 to-gray-600 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
+<div class="text-text-white text-xs font-medium mb-1">今日已實現損益</div>
+<div id="todayRealizedPL"  class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 </div>
 
 <!-- 新增交易紀錄 -->
 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 mb-6">
-<h2 class="text-lg font-extrabold text-slate-900 mb-3 flex items-center">
+<h2 class="text-lg font-extrabold text-slate-600 mb-3 flex items-center">
 <span class="w-2 h-6 bg-indigo-500 rounded-full mr-2"></span>新增交易紀錄
 </h2>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
@@ -61,7 +61,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <input type="number" id="txFee" placeholder="手續費+交易稅 (選填)" class="border border-slate-200 rounded-2xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none transition">
 <input type="text" id="txNote" placeholder="備註 (選填)" class="col-span-1 md:col-span-2 border border-slate-200 rounded-2xl p-3 focus:ring-2 focus:ring-indigo-500 outline-none transition">
 <button onclick="addTransaction()" class="col-span-1 md:col-span-2 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-lg shadow-indigo-500/30 transition transform active:scale-98">
-新增紀錄
+送 出
 </button>
 </div>
 <p class="text-xs text-slate-400">※ 損益採「移動平均成本法」計算；台股紅字代表獲利/買進，綠字代表虧損/賣出。</p>
@@ -70,7 +70,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <!-- 已實現損益統計分析 -->
 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 mb-6">
 <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-<h2 class="text-lg font-extrabold text-slate-900 flex items-center">
+<h2 class="text-lg font-extrabold text-slate-600 flex items-center">
 <span class="w-2 h-6 bg-amber-500 rounded-full mr-2"></span>已實現損益統計分析
 </h2>
 <div class="flex bg-slate-100 p-1.5 rounded-2xl text-sm font-bold">
@@ -101,7 +101,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <!-- 目前持股庫存統計 -->
 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 mb-6">
 <div class="flex flex-wrap justify-between items-center mb-4 gap-2">
-<h2 class="text-lg font-extrabold text-slate-900 flex items-center">
+<h2 class="text-lg font-extrabold text-slate-600 flex items-center">
 <span class="w-2 h-6 bg-pink-500 rounded-full mr-2"></span>目前持股庫存統計
 </h2>
 <div class="flex flex-wrap items-center gap-3">
@@ -139,17 +139,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <!-- 歷史交易明細 -->
 <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
 <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
-<h2 class="text-lg font-extrabold text-slate-900 flex items-center">
+<h2 class="text-lg font-extrabold text-slate-600 flex items-center">
 <span class="w-2 h-6 bg-emerald-500 rounded-full mr-2"></span>歷史交易明細
 </h2>
 <div class="flex flex-wrap gap-2">
-<label class="bg-slate-800 hover:bg-slate-900 text-white text-xs md:text-sm py-2 px-4 rounded-xl font-bold cursor-pointer transition shadow-md shadow-slate-800/10">
+<label class="bg-blue-600 hover:bg-blue-700 text-white text-xs md:text-sm py-2 px-4 rounded-xl font-bold cursor-pointer transition shadow-md shadow-slate-800/10">
 匯入 Excel/CSV
 <input type="file" id="importFile" accept=".csv, .xlsx, .xls" class="hidden" onchange="importFile(event)">
 </label>
 <input type="text" id="filterSymbol" oninput="renderAll()" placeholder="篩選代號/名稱..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-xs md:text-sm w-32 md:w-40 outline-none focus:ring-2 focus:ring-emerald-500 transition">
-<button onclick="exportCSV()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow-md shadow-indigo-600/10">匯出 CSV</button>
-<button onclick="clearAllData()" class="bg-rose-500 hover:bg-rose-600 text-white text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition">清空資料</button>
+<button onclick="exportCSV()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow-md shadow-indigo-600/10">匯出 CSV</button>
+<button onclick="if (confirm('確定要清空資料嗎？')) { clearAllData(); }" class="bg-rose-500 hover:bg-rose-600 text-white text-xs rounded-full py-0.4 px-0.6 rounded-xl font-bold transition">清空資料</button>
 </div>
 </div>
 <div class="overflow-x-auto">
