@@ -731,7 +731,7 @@ function exportCSV() {
     alert('目前沒有交易紀錄可匯出！');
     return;
   }
-  const headers = ['日期', '的方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
+  const headers = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
   const rows = enrichedTx.map(t => [
     t.date,
     t.type === 'BUY' ? '買進' : '賣出',
