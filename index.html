@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>股票損益表</title>
+<title>股票App</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -43,7 +43,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <div onclick="document.getElementById('realizedStatsSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-gradient-to-br from-slate-600 to-slate-700 hover:gold-hover border-2 border-amber-400/80 text-white p-4 rounded-2xl shadow-xl shadow-slate-700/30 active:scale-95 transition-all select-none">
 <div class="flex items-center justify-between mb-1">
-<div class="text-white text-base font-bold">累計實現損益</div>
+<div class="text-white text-base font-bold">累計已實現損益</div>
 <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-300 bg-white/15 border border-amber-300/40 px-2 py-0.5 rounded-full">
 統計
 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -143,7 +143,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <table class="w-full text-left border-collapse whitespace-nowrap">
 <thead>
 <tr class="border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider">
-<th class="py-3 px-3">股票代號/名稱</th>
+<th class="py-3 px-3">股票名稱/代號</th>
 <th class="py-3 px-3 text-right">成交價</th>
 <th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">漲跌</th>
@@ -206,10 +206,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </button>
 
 <script>
-const STORAGE_KEY = 'stock_tracker_transactions_v13';
-const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v7';
-const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v6';
-const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v6';
+const STORAGE_KEY = 'stock_tracker_transactions_v14';
+const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v8';
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v7';
+const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v7';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 let marketPrices = JSON.parse(localStorage.getItem(MARKET_PRICE_KEY)) || {};
@@ -273,6 +273,19 @@ function normalizeSymbol(symbol) {
 
 function getDisplaySymbol(tx) {
   return tx.displaySymbol || tx.symbol;
+}
+
+// 智慧解析名稱與代號，將括號部分拆至第二行
+function formatStockNameDisplay(rawSymbol) {
+  if (!rawSymbol) return '';
+  const str = String(rawSymbol).trim();
+  const match = str.match(/^(.*?)[（\(]([0-9A-Z]+)[）\)]$/);
+  if (match) {
+    const namePart = match[1].trim();
+    const codePart = match[2].trim();
+    return `<div class="leading-none">${namePart}</div><div class="text-xs text-slate-400 font-normal mt-0.5">(${codePart})</div>`;
+  }
+  return `<div class="leading-none">${str}</div>`;
 }
 
 function saveTransactions() {
@@ -749,10 +762,13 @@ function renderAll() {
       const uPL = data.unrealizedPL || 0;
       const uPLSign = uPL > 0 ? '+' : '';
       const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
+      const nameDisplay = formatStockNameDisplay(data.displayName || normKey);
       return `<tr class="hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
-        <td class="py-4 px-3 text-pink-600 font-extrabold">${data.displayName || normKey}</td>
+        <td class="py-3.5 px-3">
+          <div class="text-rose-600 font-black text-lg">${nameDisplay}</div>
+        </td>
         <td class="py-4 px-3 text-right">
-          <input type="number" step="0.01" value="${mktPrice}" placeholder="自動/手動輸入" onchange="updateMarketPrice('${normKey}', this.value)" class="w-32 text-right border border-slate-200 rounded-xl px-2.5 py-1 text-slate-700 font-semibold focus:ring-2 focus:ring-indigo-500 outline-none transition">
+          <input type="number" step="0.01" value="${mktPrice}" placeholder="市價" onchange="updateMarketPrice('${normKey}', this.value)" class="w-20 text-right border border-slate-200 rounded-xl px-2 py-1 text-slate-700 font-semibold focus:ring-2 focus:ring-indigo-500 outline-none transition" style="max-width: 90px;">
         </td>
         <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-slate-700'}">
@@ -1055,6 +1071,6 @@ renderAll();
 initAutoUpdate();
 function updateTxTypeColor(selectEl) { if (selectEl.value === 'BUY') { selectEl.className = 'focus:ring-2 focus:ring-indigo-500 border border-slate-200 rounded-2xl p-3 bg-slate-50 font-bold text-rose-600'; } else { selectEl.className = 'focus:ring-2 focus:ring-indigo-500 border border-slate-200 rounded-2xl p-3 bg-slate-50 font-bold text-emerald-600'; } }
 updateTxTypeColor(document.getElementById('txType'));
-</script>
-</body>
+</script></body>
 </html>
+
