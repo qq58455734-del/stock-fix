@@ -28,22 +28,38 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <!-- 頂部多層總覽卡片 -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="cursor-pointer bg-gradient-to-br bg-[#80FFFF] hover:bg-indigo-400 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
-<div class="text-slate-600 text-base font-medium mb-1">庫存損益</div>
+<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-[#80FFFF] hover:bg-indigo-400 border-2 border-indigo-400/80 text-white p-4 rounded-2xl shadow-xl shadow-indigo-500/20 active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-slate-700 text-base font-bold">庫存損益</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-700 bg-white/80 px-2 py-0.5 rounded-full shadow-sm">
+明細
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
 <div id="totalUnrealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div onclick="document.getElementById('realizedStatsSection').scrollIntoView({behavior:'smooth'});" class="cursor-pointer bg-gradient-to-br from-slate-600 to-slate-700 hover:gold-hover text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20 transition duration-300">
-<div class="text-white text-base font-medium mb-1">累計實現損益</div>
+<div onclick="document.getElementById('realizedStatsSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-gradient-to-br from-slate-600 to-slate-700 hover:gold-hover border-2 border-amber-400/80 text-white p-4 rounded-2xl shadow-xl shadow-slate-700/30 active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-white text-base font-bold">累計實現損益</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-300 bg-white/15 border border-amber-300/40 px-2 py-0.5 rounded-full">
+統計
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
 <div id="totalRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<div class="bg-gradient-to-br from-slate-600 to-slate-700 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
+<div class="bg-gradient-to-br from-slate-600 to-slate-700 text-white p-4 rounded-2xl shadow-md shadow-gray-500/15">
 <div class="text-white text-base font-medium mb-1">總報酬率</div>
 <div id="totalReturnRate" class="text-xl sm:text-2xl font-black">0.00%</div>
 </div>
 
-<div class="bg-[#80FFFF] text-black p-4 rounded-2xl shadow-lg shadow-bg-[#80FFFF]">
+<div class="bg-[#80FFFF] text-black p-4 rounded-2xl shadow-md shadow-gray-500/15">
 <div class="text-slate-600 text-base font-medium mb-1">今日實現損益</div>
 <div id="todayRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
@@ -495,7 +511,6 @@ function getISOWeek(dateStr) {
   return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
-// 取得該月份包含的周次與時間區間
 function getMonthWeeks(yearMonthStr) {
   const [year, month] = yearMonthStr.split('-').map(Number);
   const firstDay = new Date(year, month - 1, 1);
@@ -507,10 +522,6 @@ function getMonthWeeks(yearMonthStr) {
   while (current <= lastDay) {
     const isoWeek = getISOWeek(current.toISOString().split('T')[0]);
     if (!weeks.some(w => w.key === isoWeek)) {
-      const weekStartNum = current.getDay() === 0 ? current.getDate() - 6 : current.getDate() - current.getDay() + 1;
-      const wStart = new Date(year, month - 1, weekStartNum);
-      const wEnd = new Date(wStart);
-      wEnd.setDate(wEnd.getDate() + 6);
       weeks.push({
         key: isoWeek,
         label: `${isoWeek.split('-W')[1]}週`
@@ -627,12 +638,10 @@ function calculatePortfolio() {
   let title = "完成日期";
 
   if (currentPeriodTab === 'daily') {
-    // 嚴格顯示當日
     periodMap = {
       [localToday]: dailyStats[localToday] || { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: localToday }
     };
   } else if (currentPeriodTab === 'weekly') {
-    // 僅顯示當前月份的週次
     const currentMonthStr = localToday.substring(0, 7);
     const monthWeeks = getMonthWeeks(currentMonthStr);
     monthWeeks.forEach(w => {
@@ -641,7 +650,6 @@ function calculatePortfolio() {
     });
     title = "統計週別";
   } else if (currentPeriodTab === 'monthly') {
-    // 嚴格顯示當前年度的12個月
     const currentYear = localToday.substring(0, 4);
     for (let m = 1; m <= 12; m++) {
       const monthStr = `${currentYear}-${String(m).padStart(2, '0')}`;
@@ -800,7 +808,7 @@ function exportCSV() {
     alert('目前沒有交易紀錄可匯出！');
     return;
   }
-  const headers = ['日期', '的方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
+  const headers = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
   const rows = enrichedTx.map(t => [
     t.date,
     t.type === 'BUY' ? '買進' : '賣出',
