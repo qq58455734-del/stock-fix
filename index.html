@@ -17,7 +17,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
     display: none;
     z-index: 50;
 }
-/* 新增金色懸停效果 */
+/* 金色懸停效果 */
 .hover\:gold-hover:hover {
     background: linear-gradient(135deg, #f59e0b, #d97706) !important;
     transition: all 0.3s ease;
@@ -28,12 +28,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <!-- 頂部多層總覽卡片 -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});"class="cursor-pointer bg-gradient-to-br bg-[#80FFFF] hover:bg-indigo-400 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
+<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="cursor-pointer bg-gradient-to-br bg-[#80FFFF] hover:bg-indigo-400 text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20">
 <div class="text-slate-600 text-base font-medium mb-1">庫存損益</div>
 <div id="totalUnrealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 
-<!-- 已綁定點擊滾動與金色懸停效果 -->
 <div onclick="document.getElementById('realizedStatsSection').scrollIntoView({behavior:'smooth'});" class="cursor-pointer bg-gradient-to-br from-slate-600 to-slate-700 hover:gold-hover text-white p-4 rounded-2xl shadow-lg shadow-gray-500/20 transition duration-300">
 <div class="text-white text-base font-medium mb-1">累計實現損益</div>
 <div id="totalRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
@@ -46,7 +45,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 
 <div class="bg-[#80FFFF] text-black p-4 rounded-2xl shadow-lg shadow-bg-[#80FFFF]">
 <div class="text-slate-600 text-base font-medium mb-1">今日實現損益</div>
-<div id="todayRealizedPL"  class="text-xl sm:text-2xl font-black">$0</div>
+<div id="todayRealizedPL" class="text-xl sm:text-2xl font-black">$0</div>
 </div>
 </div>
 
@@ -79,12 +78,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <h2 class="text-lg font-extrabold text-slate-600 flex items-center">
 <span class="w-2 h-6 bg-amber-500 rounded-full mr-2"></span>實現損益統計
 </h2>
+<div class="flex flex-wrap items-center gap-2">
 <div class="flex bg-slate-100 p-1.5 rounded-2xl text-sm font-bold">
-<button id="btnDaily" onclick="switchPeriodTab('daily')" class="px-4 py-1.5 rounded-xl bg-white text-indigo-600 shadow-md transition">當日</button>
-<button id="btnWeekly" onclick="switchPeriodTab('weekly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">每週</button>
-<button id="btnMonthly" onclick="switchPeriodTab('monthly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">每月</button>
-<button id="btnYearly" onclick="switchPeriodTab('yearly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">每年</button>
-<button id="btnStock" onclick="switchPeriodTab('stock')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">單檔個股</button>
+<button id="btnDaily" onclick="switchPeriodTab('daily')" class="px-4 py-1.5 rounded-xl bg-white text-indigo-600 shadow-md transition">日</button>
+<button id="btnWeekly" onclick="switchPeriodTab('weekly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">週</button>
+<button id="btnMonthly" onclick="switchPeriodTab('monthly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">月</button>
+<button id="btnYearly" onclick="switchPeriodTab('yearly')" class="px-4 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 transition">年</button>
+</div>
+<input type="text" id="filterStatsSymbol" oninput="renderAll()" placeholder="搜尋個股代號/名稱..." class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm w-44 outline-none focus:ring-2 focus:ring-amber-500 transition">
 </div>
 </div>
 <div class="overflow-x-auto">
@@ -189,10 +190,10 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </button>
 
 <script>
-const STORAGE_KEY = 'stock_tracker_transactions_v6';
-const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v2';
-const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v1';
-const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v1';
+const STORAGE_KEY = 'stock_tracker_transactions_v13';
+const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v7';
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v6';
+const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v6';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 let marketPrices = JSON.parse(localStorage.getItem(MARKET_PRICE_KEY)) || {};
@@ -200,7 +201,7 @@ let marketChanges = JSON.parse(localStorage.getItem(MARKET_CHANGE_KEY)) || {};
 let currentPeriodTab = 'daily';
 let autoUpdateTimer = null;
 
-const GOOGLE_SHEET_CSV_URL ='https://docs.google.com/spreadsheets/d/e/2PACX-1vS4T56sFTEmvimWyhOX10x7-d9TTCEU34vzV8w3lIQABsL9yMd7sGQ7pFewiJmI3zRtslQsuHz5O7BY/pub?output=csv';
+const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS4T56sFTEmvimWyhOX10x7-d9TTCEU34vzV8w3lIQABsL9yMd7sGQ7pFewiJmI3zRtslQsuHz5O7BY/pub?output=csv';
 
 const now = new Date();
 const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -473,7 +474,7 @@ function clearAllData() {
 
 function switchPeriodTab(tab) {
   currentPeriodTab = tab;
-  ['daily', 'weekly', 'monthly', 'yearly', 'stock'].forEach(t => {
+  ['daily', 'weekly', 'monthly', 'yearly'].forEach(t => {
     const btn = document.getElementById(`btn${t.charAt(0).toUpperCase() + t.slice(1)}`);
     if (!btn) return;
     if (t === tab) {
@@ -485,7 +486,6 @@ function switchPeriodTab(tab) {
   renderAll();
 }
 
-// 輔助函式：計算日期是該年的第幾週 (ISO 週)
 function getISOWeek(dateStr) {
   const d = new Date(dateStr);
   d.setHours(0, 0, 0, 0);
@@ -495,17 +495,30 @@ function getISOWeek(dateStr) {
   return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
 }
 
-// 輔助函式：取得指定 ISO 週的起始日與結束日字串
-function getWeekRangeLabel(isoWeekStr) {
-  const [year, weekStr] = isoWeekStr.split('-W');
-  const week = parseInt(weekStr, 10);
-  const simple = new Date(year, 0, 1 + (week - 1) * 7);
-  const dayOfWeek = simple.getDay();
-  const ISOweekStart = simple.getDate() - simple.getDay() + 1;
-  const start = new Date(simple.setDate(ISOweekStart));
-  const end = new Date(start);
-  end.setDate(end.getDate() + 6);
-  return `${start.toISOString().split('T')[0]} ~ ${end.toISOString().split('T')[0]}`;
+// 取得該月份包含的周次與時間區間
+function getMonthWeeks(yearMonthStr) {
+  const [year, month] = yearMonthStr.split('-').map(Number);
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+
+  const weeks = [];
+  let current = new Date(firstDay);
+
+  while (current <= lastDay) {
+    const isoWeek = getISOWeek(current.toISOString().split('T')[0]);
+    if (!weeks.some(w => w.key === isoWeek)) {
+      const weekStartNum = current.getDay() === 0 ? current.getDate() - 6 : current.getDate() - current.getDay() + 1;
+      const wStart = new Date(year, month - 1, weekStartNum);
+      const wEnd = new Date(wStart);
+      wEnd.setDate(wEnd.getDate() + 6);
+      weeks.push({
+        key: isoWeek,
+        label: `${isoWeek.split('-W')[1]}週`
+      });
+    }
+    current.setDate(current.getDate() + 7);
+  }
+  return weeks;
 }
 
 function calculatePortfolio() {
@@ -519,7 +532,9 @@ function calculatePortfolio() {
   const weeklyStats = {};
   const monthlyStats = {};
   const yearlyStats = {};
-  const stockStats = {};
+
+  const statsSearchInput = document.getElementById('filterStatsSymbol');
+  const statsFilter = statsSearchInput ? statsSearchInput.value.trim().toLowerCase() : '';
 
   const enrichedTx = sorted.map(tx => {
     const normKey = normalizeSymbol(tx.symbol);
@@ -533,11 +548,6 @@ function calculatePortfolio() {
     inventory[normKey].displayName = displayNames[normKey];
     const item = inventory[normKey];
     let realizedPL = null;
-
-    if (!stockStats[normKey]) {
-      stockStats[normKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: displayNames[normKey] };
-    }
-    stockStats[normKey].label = displayNames[normKey];
 
     if (tx.type === 'BUY') {
       const cost = (tx.price * tx.shares);
@@ -558,51 +568,44 @@ function calculatePortfolio() {
 
       const dayKey = tx.date;
       const weekKey = getISOWeek(tx.date);
-      const weekLabel = getWeekRangeLabel(weekKey);
       const monthKey = tx.date.substring(0, 7);
       const yearKey = tx.date.substring(0, 4);
 
-      if (!dailyStats[dayKey]) dailyStats[dayKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: dayKey };
-      dailyStats[dayKey].count += 1;
-      dailyStats[dayKey].sellAmount += (tx.price * tx.shares);
-      dailyStats[dayKey].costBasis += costBasis;
-      dailyStats[dayKey].pl += realizedPL;
+      const matchesSearch = !statsFilter || normKey.toLowerCase().includes(statsFilter) || dispName.toLowerCase().includes(statsFilter);
 
-      if (!weeklyStats[weekKey]) weeklyStats[weekKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: `${weekKey} (${weekLabel})` };
-      weeklyStats[weekKey].count += 1;
-      weeklyStats[weekKey].sellAmount += (tx.price * tx.shares);
-      weeklyStats[weekKey].costBasis += costBasis;
-      weeklyStats[weekKey].pl += realizedPL;
+      if (matchesSearch) {
+        if (!dailyStats[dayKey]) dailyStats[dayKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: dayKey };
+        dailyStats[dayKey].count += 1;
+        dailyStats[dayKey].sellAmount += (tx.price * tx.shares);
+        dailyStats[dayKey].costBasis += costBasis;
+        dailyStats[dayKey].pl += realizedPL;
 
-      if (!monthlyStats[monthKey]) monthlyStats[monthKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: monthKey };
-      monthlyStats[monthKey].count += 1;
-      monthlyStats[monthKey].sellAmount += (tx.price * tx.shares);
-      monthlyStats[monthKey].costBasis += costBasis;
-      monthlyStats[monthKey].pl += realizedPL;
+        if (!weeklyStats[weekKey]) weeklyStats[weekKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: weekKey };
+        weeklyStats[weekKey].count += 1;
+        weeklyStats[weekKey].sellAmount += (tx.price * tx.shares);
+        weeklyStats[weekKey].costBasis += costBasis;
+        weeklyStats[weekKey].pl += realizedPL;
 
-      if (!yearlyStats[yearKey]) yearlyStats[yearKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: yearKey };
-      yearlyStats[yearKey].count += 1;
-      yearlyStats[yearKey].sellAmount += (tx.price * tx.shares);
-      yearlyStats[yearKey].costBasis += costBasis;
-      yearlyStats[yearKey].pl += realizedPL;
+        if (!monthlyStats[monthKey]) monthlyStats[monthKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: monthKey };
+        monthlyStats[monthKey].count += 1;
+        monthlyStats[monthKey].sellAmount += (tx.price * tx.shares);
+        monthlyStats[monthKey].costBasis += costBasis;
+        monthlyStats[monthKey].pl += realizedPL;
 
-      stockStats[normKey].count += 1;
-      stockStats[normKey].sellAmount += (tx.price * tx.shares);
-      stockStats[normKey].costBasis += costBasis;
-      stockStats[normKey].pl += realizedPL;
+        if (!yearlyStats[yearKey]) yearlyStats[yearKey] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: yearKey };
+        yearlyStats[yearKey].count += 1;
+        yearlyStats[yearKey].sellAmount += (tx.price * tx.shares);
+        yearlyStats[yearKey].costBasis += costBasis;
+        yearlyStats[yearKey].pl += realizedPL;
+      }
     }
     return { ...tx, normKey, displayLabel: dispName, realizedPL };
   });
 
-  // 當日實現損益邏輯：尋找當日是否有賣出交易，若無則檢查並保留最近一次的當日統計，若先前亦無則設為0
-  const lastDailyKey = Object.keys(dailyStats).sort().reverse().find(k => k <= localToday);
   let todayRealizedPL = 0;
-  // 此處簡單實作：若為當日則取當日值，非當日則顯示0（符合收盤後隔日歸零的常見需求）
-  if (dailyStats[localToday]) {
-    todayRealizedPL = dailyStats[localToday].pl;
-  } else {
-    todayRealizedPL = 0;
-  }
+  enrichedTx.filter(t => t.type === 'SELL' && t.date === localToday).forEach(t => {
+    todayRealizedPL += t.realizedPL;
+  });
 
   let currentTotalCost = 0;
   let totalUnrealizedPL = 0;
@@ -620,12 +623,35 @@ function calculatePortfolio() {
     }
   });
 
-  let periodMap = dailyStats;
+  let periodMap = {};
   let title = "完成日期";
-  if (currentPeriodTab === 'weekly') { periodMap = weeklyStats; title = "統計週別"; }
-  else if (currentPeriodTab === 'monthly') { periodMap = monthlyStats; title = "統計月份"; }
-  else if (currentPeriodTab === 'yearly') { periodMap = yearlyStats; title = "統計年份"; }
-  else if (currentPeriodTab === 'stock') { periodMap = stockStats; title = "股票代號/名稱"; }
+
+  if (currentPeriodTab === 'daily') {
+    // 嚴格顯示當日
+    periodMap = {
+      [localToday]: dailyStats[localToday] || { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: localToday }
+    };
+  } else if (currentPeriodTab === 'weekly') {
+    // 僅顯示當前月份的週次
+    const currentMonthStr = localToday.substring(0, 7);
+    const monthWeeks = getMonthWeeks(currentMonthStr);
+    monthWeeks.forEach(w => {
+      periodMap[w.key] = weeklyStats[w.key] || { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: w.key };
+      periodMap[w.key].displayLabel = w.label;
+    });
+    title = "統計週別";
+  } else if (currentPeriodTab === 'monthly') {
+    // 嚴格顯示當前年度的12個月
+    const currentYear = localToday.substring(0, 4);
+    for (let m = 1; m <= 12; m++) {
+      const monthStr = `${currentYear}-${String(m).padStart(2, '0')}`;
+      periodMap[monthStr] = monthlyStats[monthStr] || { count: 0, sellAmount: 0, costBasis: 0, pl: 0, label: monthStr };
+    }
+    title = "統計月份";
+  } else if (currentPeriodTab === 'yearly') {
+    periodMap = yearlyStats;
+    title = "統計年份";
+  }
 
   return {
     enrichedTx: enrichedTx.reverse(),
@@ -683,9 +709,7 @@ function renderAll() {
   const colTitleEl = document.getElementById('periodColTitle');
   if (colTitleEl) colTitleEl.textContent = periodColTitle;
   const periodBody = document.getElementById('periodStatsBody');
-  const periodKeys = Object.keys(periodMap)
-    .filter(k => periodMap[k].count > 0)
-    .sort((a, b) => b.localeCompare(a));
+  const periodKeys = Object.keys(periodMap).sort((a, b) => b.localeCompare(a));
 
   if (periodKeys.length === 0) {
     periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-medium">尚無已實現損益資料</td></tr>';
@@ -695,8 +719,9 @@ function renderAll() {
       const plSign = stat.pl > 0 ? '+' : '';
       const returnRate = stat.costBasis > 0 ? (stat.pl / stat.costBasis) * 100 : 0;
       const rateSign = returnRate > 0 ? '+' : '';
+      const displayLabel = stat.displayLabel || stat.label || key;
       return `<tr class="hover:bg-slate-50 transition border-b border-slate-50 last:border-0 font-medium">
-        <td class="py-4 px-3 text-indigo-600 font-extrabold">${stat.label || key}</td>
+        <td class="py-4 px-3 text-indigo-600 font-extrabold">${displayLabel}</td>
         <td class="py-4 px-3 text-right text-slate-600">${stat.count}</td>
         <td class="py-4 px-3 text-right text-slate-600">$${formatCurrency(stat.sellAmount)}</td>
         <td class="py-4 px-3 text-right ${getPLClass(stat.pl)}">${plSign}$${formatCurrency(stat.pl)}</td>
@@ -775,7 +800,7 @@ function exportCSV() {
     alert('目前沒有交易紀錄可匯出！');
     return;
   }
-  const headers = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
+  const headers = ['日期', '的方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
   const rows = enrichedTx.map(t => [
     t.date,
     t.type === 'BUY' ? '買進' : '賣出',
