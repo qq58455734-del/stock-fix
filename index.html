@@ -1,9 +1,8 @@
-<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title> Stock Portfolio Manager by 鄭鴻坤</title>
+<title>Stock Portfolio Manager by 鄭鴻坤</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
@@ -56,9 +55,17 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <div id="totalRealizedPL" class="text-xl sm:text-2xl font-black text-zinc-600">$0</div>
 </div>
 
-<div class="bg-zinc-800 border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg">
-<div class="text-zinc-400 text-base font-medium mb-1">今日損益</div>
-<div id="todayRealizedPL" class="text-xl sm:text-2xl font-black text-zinc-600">$0</div>
+<div onclick="document.getElementById('dividendSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-zinc-400 text-base font-medium">配息總額</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-zinc-300 bg-zinc-700 border border-zinc-600 px-2 py-0.5 rounded-full">
+查詢
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
+<div id="totalDividendCard" class="text-xl sm:text-2xl font-black text-green-400">$0</div>
 </div>
 
 <div class="bg-zinc-800 border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg">
@@ -88,6 +95,55 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <button class="mx-auto block bg-black hover:bg-zinc-600 text-zinc-400 font-extrabold py-3 px-16 rounded-2xl shadow-md border border-zinc-700 transition active:scale-95" onclick="addTransaction()">確 認</button>
 </div>
 <p class="mt-6 text-xs text-zinc-400">※ 損益採「移動平均成本法」計算；台股紅字代表獲利/買進，綠字代表虧損/賣出。</p>
+</div>
+
+<!-- 新增配息明細 -->
+<div class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<h2 class="text-lg font-extrabold text-zinc-400 mb-3 flex items-center">
+<span class="w-2 h-6 bg-zinc-400 rounded-full mr-2"></span>新增配息明細
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+<input type="date" id="divDate" style="color-scheme: dark;" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 font-medium text-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="text" id="divSymbol" placeholder="股票名稱 / 代號" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="divPerShare" step="0.001" placeholder="每股配息 (元)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="divShares" placeholder="配息股數" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+</div>
+<div class="flex justify-center">
+<button class="mx-auto block bg-black hover:bg-zinc-600 text-zinc-400 font-extrabold py-3 px-16 rounded-2xl shadow-md border border-zinc-700 transition active:scale-95" onclick="addDividend()">新增配息</button>
+</div>
+</div>
+
+<!-- 配息查詢與明細 -->
+<div id="dividendSection" class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+<h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
+<span class="w-2 h-6 bg-zinc-400 rounded-full mr-2"></span>配息查詢與明細
+</h2>
+<div class="flex flex-wrap items-center gap-2">
+<input type="date" id="divStartDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="開始日期">
+<span class="text-zinc-500">至</span>
+<input type="date" id="divEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
+<input type="text" id="filterDivSymbol" oninput="renderAll()" placeholder="輸入 名稱/代碼" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 placeholder-zinc-400 rounded-xl px-3 py-1.5 text-sm w-44 outline-none focus:ring-2 focus:ring-zinc-400 transition">
+</div>
+</div>
+
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th style="white-space:nowrap" class="py-3 px-3">除息日期</th>
+<th class="py-3 px-3">股票名稱/代號</th>
+<th class="py-3 px-3 text-right">每股配息</th>
+<th class="py-3 px-3 text-right">配息股數</th>
+<th class="py-3 px-3 text-right">配息總額</th>
+<th class="py-3 px-3 text-center">操作</th>
+</tr>
+</thead>
+<tbody id="dividendBody" class="divide-y divide-zinc-700/60 text-sm font-medium">
+<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">尚無配息紀錄</td></tr>
+</tbody>
+</table>
+</div>
 </div>
 
 <!-- 已實現損益查詢 -->
@@ -205,12 +261,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </button>
 
 <script>
-const STORAGE_KEY = 'stock_tracker_transactions_v14';
+const STORAGE_KEY = 'stock_tracker_transactions_v16';
+const DIVIDEND_KEY = 'stock_tracker_dividends_v2';
 const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v8';
 const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v7';
 const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v7';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+let dividends = JSON.parse(localStorage.getItem(DIVIDEND_KEY)) || [];
 let marketPrices = JSON.parse(localStorage.getItem(MARKET_PRICE_KEY)) || {};
 let marketChanges = JSON.parse(localStorage.getItem(MARKET_CHANGE_KEY)) || {};
 let autoUpdateTimer = null;
@@ -220,10 +278,13 @@ const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS
 const now = new Date();
 const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 document.getElementById('txDate').value = localToday;
+document.getElementById('divDate').value = localToday;
 
 // 初始化統計日期區間為今天
 document.getElementById('statStartDate').value = localToday;
 document.getElementById('statEndDate').value = localToday;
+document.getElementById('divStartDate').value = localToday;
+document.getElementById('divEndDate').value = localToday;
 
 window.onscroll = function() {
     const btn = document.getElementById('scrollToTopBtn');
@@ -277,20 +338,28 @@ function getDisplaySymbol(tx) {
   return tx.displaySymbol || tx.symbol;
 }
 
-function formatStockNameDisplay(rawSymbol) {
+function formatStockNameDisplay(rawSymbol, isProfit) {
   if (!rawSymbol) return '';
   const str = String(rawSymbol).trim();
+
+  // 動態判定顏色：獲利顯示紅色，虧損或無損益顯示中性或綠色
+  const colorClass = isProfit > 0 ? 'profit' : (isProfit < 0 ? 'loss' : 'text-zinc-400');
+
   const match = str.match(/^(.*?)[（\(]([0-9A-Z]+)[）\)]$/);
   if (match) {
     const namePart = match[1].trim();
     const codePart = match[2].trim();
-    return `<div class="leading-none text-red-400">${namePart}</div><div class="text-xs text-zinc-400 font-normal mt-1">(${codePart})</div>`;
+    return `<div class="leading-none font-bold ${colorClass}">${namePart}</div><div class="text-xs text-zinc-400 font-normal mt-1">(${codePart})</div>`;
   }
-  return `<div class="leading-none">${str}</div>`;
+  return `<div class="leading-none font-bold ${colorClass}">${str}</div>`;
 }
 
 function saveTransactions() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function saveDividends() {
+  localStorage.setItem(DIVIDEND_KEY, JSON.stringify(dividends));
 }
 
 function saveMarketPrices() {
@@ -493,11 +562,51 @@ function deleteTransaction(id) {
   renderAll();
 }
 
+// 配息相關功能函式
+function addDividend() {
+  const date = document.getElementById('divDate').value;
+  const rawSymbol = document.getElementById('divSymbol').value.trim();
+  const perShare = parseFloat(document.getElementById('divPerShare').value);
+  const shares = parseInt(document.getElementById('divShares').value, 10);
+
+  if (!date || !rawSymbol || isNaN(perShare) || perShare <= 0 || isNaN(shares) || shares <= 0) {
+    alert('請填寫完整的發放日期、股票名稱/代號、每股配息與股數！');
+    return;
+  }
+
+  const totalDividend = perShare * shares;
+  const normKey = normalizeSymbol(rawSymbol);
+
+  dividends.push({
+    id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+    date,
+    symbol: normKey,
+    displaySymbol: rawSymbol,
+    perShare,
+    shares,
+    totalDividend
+  });
+
+  saveDividends();
+  document.getElementById('divPerShare').value = '';
+  document.getElementById('divShares').value = '';
+  renderAll();
+}
+
+function deleteDividend(id) {
+  if (!confirm('確定要刪除此筆配息紀錄嗎？')) return;
+  dividends = dividends.filter(d => d.id !== id);
+  saveDividends();
+  renderAll();
+}
+
 function clearAllData() {
-  if (!confirm('確定要清空所有交易紀錄嗎？此動作無法復原！')) return;
+  if (!confirm('確定要清空所有交易與配息紀錄嗎？此動作無法復原！')) return;
   transactions = [];
+  dividends = [];
   marketPrices = {};
   saveTransactions();
+  saveDividends();
   saveMarketPrices();
   renderAll();
 }
@@ -548,11 +657,6 @@ function calculatePortfolio() {
     return { ...tx, normKey, displayLabel: dispName, realizedPL };
   });
 
-  let todayRealizedPL = 0;
-  enrichedTx.filter(t => t.type === 'SELL' && t.date === localToday).forEach(t => {
-    todayRealizedPL += t.realizedPL;
-  });
-
   let currentTotalCost = 0;
   let totalUnrealizedPL = 0;
   Object.entries(inventory).forEach(([normKey, inv]) => {
@@ -594,7 +698,7 @@ function calculatePortfolio() {
     currentTotalCost,
     totalUnrealizedPL,
     totalRealizedPL,
-    todayRealizedPL,
+    todayRealizedPL: 0,
     totalSellCostBasis,
     rangeStats
   };
@@ -619,7 +723,7 @@ function getCardPLClass(val) {
 function renderAll() {
   const {
     enrichedTx, inventory, totalUnrealizedPL,
-    totalRealizedPL, todayRealizedPL, totalSellCostBasis,
+    totalRealizedPL, totalSellCostBasis,
     rangeStats
   } = calculatePortfolio();
 
@@ -631,14 +735,47 @@ function renderAll() {
   plEl.textContent = `${totalRealizedPL > 0 ? '+' : ''}$${formatCurrency(totalRealizedPL)}`;
   plEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalRealizedPL)}`;
 
-  const todayEl = document.getElementById('todayRealizedPL');
-  todayEl.textContent = `${todayRealizedPL > 0 ? '+' : ''}$${formatCurrency(todayRealizedPL)}`;
-  todayEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(todayRealizedPL)}`;
-
   const rate = totalSellCostBasis > 0 ? (totalRealizedPL / totalSellCostBasis) * 100 : 0;
   const rateEl = document.getElementById('totalReturnRate');
   rateEl.textContent = `${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`;
   rateEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(rate)}`;
+
+  // 計算並渲染配息總額（包含所有紀錄）
+  const totalDividendAmount = dividends.reduce((sum, d) => sum + d.totalDividend, 0);
+  const dividendCardEl = document.getElementById('totalDividendCard');
+  dividendCardEl.textContent = `$${formatCurrency(totalDividendAmount)}`;
+
+  // 渲染配息查詢與明細
+  const divStartDate = document.getElementById('divStartDate').value;
+  const divEndDate = document.getElementById('divEndDate').value;
+  const divSearchInput = document.getElementById('filterDivSymbol');
+  const divFilter = divSearchInput ? divSearchInput.value.trim().toLowerCase() : '';
+
+  const filteredDividends = dividends.filter(d => {
+    const matchesDate = (!divStartDate || d.date >= divStartDate) && (!divEndDate || d.date <= divEndDate);
+    const matchesSearch = !divFilter || d.symbol.toLowerCase().includes(divFilter) || (d.displaySymbol || '').toLowerCase().includes(divFilter);
+    return matchesDate && matchesSearch;
+  });
+
+  const dividendBody = document.getElementById('dividendBody');
+  if (filteredDividends.length === 0) {
+    dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
+  } else {
+    // 依日期由新到舊排序
+    const sortedDivs = [...filteredDividends].sort((a, b) => b.date.localeCompare(a.date));
+    dividendBody.innerHTML = sortedDivs.map(d => `
+      <tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
+        <td class="py-3.5 px-3 text-zinc-400 text-xs font-semibold">${d.date}</td>
+        <td class="py-3.5 px-3 text-zinc-300 font-bold">${d.displaySymbol || d.symbol}</td>
+        <td class="py-3.5 px-3 text-right text-zinc-400">${d.perShare.toFixed(3)}</td>
+        <td class="py-3.5 px-3 text-right text-zinc-400">${d.shares.toLocaleString()}</td>
+        <td class="py-3.5 px-3 text-right font-bold text-green-400">$${formatCurrency(d.totalDividend)}</td>
+        <td class="py-3.5 px-3 text-center">
+          <button onclick="deleteDividend('${d.id}')" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-bold px-3 py-1 rounded-lg text-xs transition">刪除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
 
   // 渲染區間統計資料列表
   const periodBody = document.getElementById('periodStatsBody');
@@ -673,10 +810,11 @@ function renderAll() {
       const uPL = data.unrealizedPL || 0;
       const uPLSign = uPL > 0 ? '+' : '';
       const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
-      const nameDisplay = formatStockNameDisplay(data.displayName || normKey);
+      // 傳入獲利狀態以動態顯示名稱顏色
+      const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
       return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
         <td class="py-3.5 px-3">
-          <div class="text-zinc-400 font-black text-base">${nameDisplay}</div>
+          ${nameDisplay}
         </td>
         <td class="py-4 px-3 text-right">
           <input type="number" step="0.01" value="${mktPrice}" placeholder="市價" onchange="updateMarketPrice('${normKey}', this.value)" class="w-20 text-right border border-zinc-600 bg-zinc-900 text-zinc-400 placeholder-zinc-400 rounded-xl px-2 py-1 font-semibold focus:ring-2 focus:ring-zinc-400 outline-none transition" style="max-width: 90px;">
