@@ -813,7 +813,7 @@ function renderAll() {
       // 傳入獲利狀態以動態顯示名稱顏色
       const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
       return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
-        <td class="py-3.5 px-3">
+        <td class="py-3.5 px-3 sticky lefft-0 z-10 bg-zinc-900">
           ${nameDisplay}
         </td>
         <td class="py-4 px-3 text-right">
