@@ -200,9 +200,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
 <th class="py-3 px-3 sticky left-0 z-10 bg-zinc-800">股票名稱/代號</th>
 <th class="py-3 px-3 text-right">成交價</th>
-<th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">漲跌</th>
 <th class="py-3 px-3 text-right">漲幅</th>
+<th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">持有股數</th>
 <th class="py-3 px-3 text-right">平均價</th>
 <th class="py-3 px-3 text-right">庫存成本</th>
@@ -819,13 +819,13 @@ function renderAll() {
         <td class="py-4 px-3 text-right">
           <input type="number" step="0.01" value="${mktPrice}" placeholder="市價" onchange="updateMarketPrice('${normKey}', this.value)" class="w-20 text-right border border-zinc-600 bg-zinc-900 text-zinc-400 placeholder-zinc-400 rounded-xl px-2 py-1 font-semibold focus:ring-2 focus:ring-zinc-400 outline-none transition" style="max-width: 90px;">
         </td>
-        <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
           ${marketChanges[normKey]?.change !== null && marketChanges[normKey]?.change !== undefined ? formatDirectChange(marketChanges[normKey].change) : '--'}
         </td>
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
           ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
         </td>
+        <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
         <td class="py-4 px-3 text-right text-zinc-400">${data.shares.toLocaleString()}</td>
         <td class="py-4 px-3 text-right text-zinc-400">${avg.toFixed(2)}</td>
         <td class="py-4 px-3 text-right text-zinc-400 font-bold">$${formatCurrency(data.totalCost)}</td>
