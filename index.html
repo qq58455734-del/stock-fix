@@ -769,7 +769,7 @@ function renderAll() {
         <td class="py-3.5 px-3 text-zinc-300 font-bold">${d.displaySymbol || d.symbol}</td>
         <td class="py-3.5 px-3 text-right text-zinc-400">${d.perShare.toFixed(3)}</td>
         <td class="py-3.5 px-3 text-right text-zinc-400">${d.shares.toLocaleString()}</td>
-        <td class="py-3.5 px-3 text-right font-bold text-zinc-300">$${formatCurrency(d.totalDividend)}</td>
+        <td class="py-3.5 px-3 text-right font-bold text-red-300">$${formatCurrency(d.totalDividend)}</td>
         <td class="py-3.5 px-3 text-center">
           <button onclick="deleteDividend('${d.id}')" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-bold px-3 py-1 rounded-lg text-xs transition">刪除</button>
         </td>
