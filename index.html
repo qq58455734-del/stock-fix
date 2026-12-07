@@ -821,10 +821,10 @@ function renderAll() {
         </td>
         <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
-          ${marketChanges[normKey]?.change !== null && marketChanges[normKey]?.change !== undefined ? formatDirectChange(marketChanges[normKey].change) : '--'}
+          ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
         </td>
         <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
-          ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
+          ${marketChanges[normKey]?.change !== null && marketChanges[normKey]?.change !== undefined ? formatDirectChange(marketChanges[normKey].change) : '--'}
         </td>
         <td class="py-4 px-3 text-right text-zinc-400">${data.shares.toLocaleString()}</td>
         <td class="py-4 px-3 text-right text-zinc-400">${avg.toFixed(2)}</td>
