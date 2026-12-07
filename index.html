@@ -198,7 +198,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <table class="w-full text-left border-collapse whitespace-nowrap">
 <thead>
 <tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
-<th class="py-3 px-3 sticky left-0 z-10">股票名稱/代號</th>
+<th class="py-3 px-3 sticky left-0 z-10 border-r border-zinc-600 shadow-[8px_0_12px_-5px_rgba(0,0,0,0.3)]">股票名稱/代號</th>
 <th class="py-3 px-3 text-right">成交價</th>
 <th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">漲跌</th>
@@ -813,7 +813,7 @@ function renderAll() {
       // 傳入獲利狀態以動態顯示名稱顏色
       const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
       return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
-        <td class="py-3.5 px-3 sticky left-0 z-10">
+        <td class="py-3.5 px-3 sticky left-0 z-10 border-r border-zinc-600 shadow-[8px_0_12px_-5px_rgba(0,0,0,0.3)]">
           ${nameDisplay}
         </td>
         <td class="py-4 px-3 text-right">
