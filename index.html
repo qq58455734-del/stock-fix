@@ -197,8 +197,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <div class="overflow-x-auto">
 <table class="w-full text-left border-collapse whitespace-nowrap">
 <thead>
-<tr class="sticky left-0 z-10 shadow-[8px_0_12px_-5px_rgba(0,0,0,0.3)] border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
-<th class="py-3 px-3">股票名稱/代號</th>
+<tr class="sticky border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th class="py-3 px-3 sticky left-0 z-10 bg-zinc-900/90 text-zinc-400 text-xs font-semibold">股票名稱/代號</th>
 <th class="py-3 px-3 text-right">成交價</th>
 <th class="py-3 px-3 text-right">損益</th>
 <th class="py-3 px-3 text-right">漲跌</th>
@@ -812,8 +812,8 @@ function renderAll() {
       const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
       // 傳入獲利狀態以動態顯示名稱顏色
       const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
-      return `<tr class="sticky left-0 z-10 shadow-[8px_0_12px_-5px_rgba(0,0,0,0.3)] hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
-        <td class="py-3.5 px-3">
+      return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
+        <td class="py-3.5 px-3 sticky left-0 z-10 bg-zinc-900/90 text-zinc-400 text-xs font-semibold">${normKey}</td>
           ${nameDisplay}
         </td>
         <td class="py-4 px-3 text-right">
