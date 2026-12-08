@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
@@ -7,7 +8,6 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <style>
 body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #18181b; }
-/* 台股標準紅漲綠跌（深色背景高對比調整） */
 .profit { color: #f87171; font-weight: bold; }
 .loss { color: #4ade80; font-weight: bold; }
 #scrollToTopBtn {
@@ -17,7 +17,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
     display: none;
     z-index: 50;
 }
-/* 深灰卡片懸停微亮效果 */
 .card-hover:hover {
     background-color: #323238 !important;
     border-color: #52525b !important;
@@ -221,12 +220,14 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
 <span class="w-2 h-6 bg-green-400 rounded-full mr-2"></span>歷史交易明細
 </h2>
-<div class="flex flex-wrap gap-2">
+<div class="flex flex-wrap items-center gap-2">
+<input type="date" id="historyStartDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-800 text-zinc-400 rounded-xl px-3 py-1.5 text-xs md:text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="起始日期">
+<span class="text-zinc-500">至</span>
+<input type="date" id="historyEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-800 text-zinc-400 rounded-xl px-3 py-1.5 text-xs md:text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
 <label class="bg-black hover:bg-zinc-800 text-green-400 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold cursor-pointer transition shadow">
 匯入 Excel/CSV
 <input type="file" id="importFile" accept=".csv, .xlsx, .xls" class="hidden" onchange="importFile(event)">
 </label>
-<input type="text" id="filterSymbol" oninput="renderAll()" placeholder="篩選 名稱/代號..." class="border border-zinc-600 bg-black hover:bg-zinc-800 text-zinc-400 rounded-xl px-3 py-1.5 text-xs md:text-sm w-32 md:w-40 outline-none focus:ring-2 focus:ring-zinc-400 transition">
 <button onclick="exportCSV()" class="bg-black hover:bg-zinc-800 text-zinc-400 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow">匯出 CSV</button>
 <button onclick="if (confirm('確定要清空資料嗎？')) { clearAllData(); }" class="bg-red-900/60 hover:bg-red-800 text-red-200 border border-red-700/60 text-xs px-3 rounded-xl font-bold transition">Del</button>
 </div>
@@ -280,11 +281,13 @@ const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2
 document.getElementById('txDate').value = localToday;
 document.getElementById('divDate').value = localToday;
 
-// 初始化統計日期區間為今天
+// 初始化所有統計與搜尋日期區間為今天
 document.getElementById('statStartDate').value = localToday;
 document.getElementById('statEndDate').value = localToday;
 document.getElementById('divStartDate').value = localToday;
 document.getElementById('divEndDate').value = localToday;
+document.getElementById('historyStartDate').value = localToday;
+document.getElementById('historyEndDate').value = localToday;
 
 window.onscroll = function() {
     const btn = document.getElementById('scrollToTopBtn');
@@ -341,10 +344,7 @@ function getDisplaySymbol(tx) {
 function formatStockNameDisplay(rawSymbol, isProfit) {
   if (!rawSymbol) return '';
   const str = String(rawSymbol).trim();
-
-  // 動態判定顏色：獲利顯示紅色，虧損或無損益顯示中性或綠色
   const colorClass = isProfit > 0 ? 'profit' : (isProfit < 0 ? 'loss' : 'text-zinc-400');
-
   const match = str.match(/^(.*?)[（\(]([0-9A-Z]+)[）\)]$/);
   if (match) {
     const namePart = match[1].trim();
@@ -562,7 +562,6 @@ function deleteTransaction(id) {
   renderAll();
 }
 
-// 配息相關功能函式
 function addDividend() {
   const date = document.getElementById('divDate').value;
   const rawSymbol = document.getElementById('divSymbol').value.trim();
@@ -618,7 +617,6 @@ function calculatePortfolio() {
   let totalRealizedPL = 0;
   let totalSellCostBasis = 0;
 
-  // 取得篩選的日期區間
   const startDate = document.getElementById('statStartDate').value;
   const endDate = document.getElementById('statEndDate').value;
   const statsSearchInput = document.getElementById('filterStatsSymbol');
@@ -673,7 +671,6 @@ function calculatePortfolio() {
     }
   });
 
-  // 按日期區間統計已實現損益（僅針對賣出紀錄SELL）
   const rangeStats = {};
   enrichedTx.filter(t => t.type === 'SELL' && t.realizedPL !== null).forEach(tx => {
     const matchesDate = (!startDate || tx.date >= startDate) && (!endDate || tx.date <= endDate);
@@ -740,12 +737,10 @@ function renderAll() {
   rateEl.textContent = `${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`;
   rateEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(rate)}`;
 
-  // 計算並渲染配息總額（包含所有紀錄）
   const totalDividendAmount = dividends.reduce((sum, d) => sum + d.totalDividend, 0);
   const dividendCardEl = document.getElementById('totalDividendCard');
   dividendCardEl.textContent = `$${formatCurrency(totalDividendAmount)}`;
 
-  // 渲染配息查詢與明細
   const divStartDate = document.getElementById('divStartDate').value;
   const divEndDate = document.getElementById('divEndDate').value;
   const divSearchInput = document.getElementById('filterDivSymbol');
@@ -761,7 +756,6 @@ function renderAll() {
   if (filteredDividends.length === 0) {
     dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
   } else {
-    // 依日期由新到舊排序
     const sortedDivs = [...filteredDividends].sort((a, b) => b.date.localeCompare(a.date));
     dividendBody.innerHTML = sortedDivs.map(d => `
       <tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
@@ -777,7 +771,6 @@ function renderAll() {
     `).join('');
   }
 
-  // 渲染區間統計資料列表
   const periodBody = document.getElementById('periodStatsBody');
   const periodKeys = Object.keys(rangeStats).sort((a, b) => b.localeCompare(a));
 
@@ -810,10 +803,9 @@ function renderAll() {
       const uPL = data.unrealizedPL || 0;
       const uPLSign = uPL > 0 ? '+' : '';
       const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
-      // 傳入獲利狀態以動態顯示名稱顏色
       const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
       return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
-        <td class="py-3.5 px-3 sticky left-0 z-10 bg-zinc-800/80"</td>
+        <td class="py-3.5 px-3 sticky left-0 z-10 bg-zinc-800/80">
           ${nameDisplay}
         </td>
         <td class="py-4 px-3 text-right">
@@ -833,12 +825,13 @@ function renderAll() {
     }).join('');
   }
 
-  const filterInput = document.getElementById('filterSymbol');
-  const filter = filterInput ? filterInput.value.trim().toLowerCase() : '';
-  const filteredTx = enrichedTx.filter(t =>
-    t.normKey.toLowerCase().includes(filter) ||
-    t.displayLabel.toLowerCase().includes(filter)
-  );
+  const historyStartDate = document.getElementById('historyStartDate').value;
+  const historyEndDate = document.getElementById('historyEndDate').value;
+  const filteredTx = enrichedTx.filter(t => {
+    const matchesStartDate = !historyStartDate || t.date >= historyStartDate;
+    const matchesEndDate = !historyEndDate || t.date <= historyEndDate;
+    return matchesStartDate && matchesEndDate;
+  });
 
   const historyBody = document.getElementById('historyBody');
   if (filteredTx.length === 0) {
@@ -935,7 +928,7 @@ function parseDateStr(rawDate) {
   const rocMatch = str.match(/^(\d{2,3})-(\d{1,2})-(\d{1,2})/);
   if (rocMatch && parseInt(rocMatch[1], 10) < 1911) {
     const y = parseInt(rocMatch[1], 10) + 1911;
-    return `${y}-${rocMatch[2].padStart(2, '0')}-${rocMatch[3].padStart(2, '0')}`;
+    return `${y}-${roc7Match[2].padStart(2, '0')}-${roc7Match[3].padStart(2, '0')}`;
   }
   const compactMatch = str.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (compactMatch) {
