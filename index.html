@@ -142,7 +142,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </tr>
 </thead>
 <tbody id="dividendBody" class="divide-y divide-zinc-700/60 text-sm font-medium">
-<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">尚無配息紀錄</td></tr>
+<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">請輸入搜尋條件查詢配息</td></tr>
 </tbody>
 </table>
 </div>
@@ -173,7 +173,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </tr>
 </thead>
 <tbody id="periodStatsBody" class="divide-y divide-zinc-700/60 text-sm">
-<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">尚無已實現損益資料</td></tr>
+<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">請輸入日期或名稱查詢</td></tr>
 </tbody>
 </table>
 </div>
@@ -231,7 +231,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 匯入 Excel/CSV
 <input type="file" id="importFile" accept=".csv, .xlsx, .xls" class="hidden" onchange="importFile(event)">
 </label>
-<button onclick="exportCSV()" class="bg-black hover:bg-zinc-800 text-yellow-300 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow">匯出 CSV</button>
+<button onclick="exportAllData()" class="bg-black hover:bg-zinc-800 text-yellow-300 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow">匯出完整報表</button>
 <button onclick="if (confirm('確定要清空資料嗎？')) { clearAllData(); }" class="bg-red-900/60 hover:bg-red-800 text-red-200 border border-red-700/60 text-xs px-3 rounded-xl font-bold transition">Del</button>
 </div>
 </div>
@@ -251,7 +251,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </tr>
 </thead>
 <tbody id="historyBody" class="divide-y divide-zinc-700/60 text-zinc-200">
-<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>
+<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">請選擇日期區間查詢歷史交易</td></tr>
 </tbody>
 </table>
 </div>
@@ -265,11 +265,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </button>
 
 <script>
-const STORAGE_KEY = 'stock_tracker_transactions_v17';
-const DIVIDEND_KEY = 'stock_tracker_dividends_v3';
-const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v9';
-const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v8';
-const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v8';
+const STORAGE_KEY = 'stock_tracker_transactions_v20';
+const DIVIDEND_KEY = 'stock_tracker_dividends_v5';
+const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v11';
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v9';
+const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v9';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 let dividends = JSON.parse(localStorage.getItem(DIVIDEND_KEY)) || [];
@@ -892,31 +892,56 @@ function renderAll() {
   }
 }
 
-function exportCSV() {
-  const { filteredHistory } = calculatePortfolio();
-  if (filteredHistory.length === 0) {
-    alert('目前沒有篩選出的交易紀錄可匯出！');
-    return;
-  }
-  const headers = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
-  const rows = filteredHistory.map(t => [
+function exportAllData() {
+  const { filteredHistory, inventory } = calculatePortfolio();
+
+  const historyHeaders = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
+  const historyRows = filteredHistory.map(t => [
     t.date,
     t.type === 'BUY' ? '買進' : '賣出',
-    `"${t.displayLabel.replace(/"/g, '""')}"`,
+    t.displayLabel,
     t.price,
     t.shares,
     t.fee || 0,
     t.realizedPL !== null ? Math.round(t.realizedPL) : '',
-    `"${(t.note || '').replace(/"/g, '""')}"`
+    t.note || ''
   ]);
-  const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `股票交易紀錄_${localToday}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const historySheet = XLSX.utils.aoa_to_sheet([historyHeaders, ...historyRows]);
+
+  const holdingHeaders = ['股票名稱/代號', '持有股數', '平均成本', '庫存總成本', '目前市價', '未實現損益'];
+  const holdingRows = Object.entries(inventory)
+    .filter(([_, data]) => data.shares > 0)
+    .map(([normKey, data]) => {
+      const avg = data.totalCost / data.shares;
+      const mktPrice = marketPrices[normKey] || 0;
+      const uPL = mktPrice > 0 ? (mktPrice * data.shares) - data.totalCost : 0;
+      return [
+        data.displayName || normKey,
+        data.shares,
+        avg.toFixed(2),
+        Math.round(data.totalCost),
+        mktPrice,
+        Math.round(uPL)
+      ];
+    });
+  const holdingSheet = XLSX.utils.aoa_to_sheet([holdingHeaders, ...holdingRows]);
+
+  const dividendHeaders = ['除息日期', '股票名稱/代號', '每股配息', '配息股數', '配息總額'];
+  const dividendRows = dividends.map(d => [
+    d.date,
+    d.displaySymbol || d.symbol,
+    d.perShare,
+    d.shares,
+    Math.round(d.totalDividend)
+  ]);
+  const dividendSheet = XLSX.utils.aoa_to_sheet([dividendHeaders, ...dividendRows]);
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, historySheet, '歷史交易');
+  XLSX.utils.book_append_sheet(wb, holdingSheet, '目前持股');
+  XLSX.utils.book_append_sheet(wb, dividendSheet, '配息紀錄');
+
+  XLSX.writeFile(wb, `投資資產總表_${localToday}.xlsx`);
 }
 
 function parseNum(val) {
@@ -997,14 +1022,45 @@ function importFile(event) {
         workbook = XLSX.read(data, { type: 'array' });
       }
 
-      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
-      if (!rawRows || rawRows.length === 0) {
-        alert('檔案內容為空！');
+      if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+        alert('檔案沒有內容！');
         return;
       }
 
-      let headerRowIdx = -1;
+      // 1. 處理配息紀錄 (若有 "配息紀錄" 分頁)
+      if (workbook.SheetNames.includes('配息紀錄')) {
+        const divSheet = workbook.Sheets['配息紀錄'];
+        const divRows = XLSX.utils.sheet_to_json(divSheet, { header: 1, defval: '' });
+        if (divRows.length > 1) {
+          for (let r = 1; r < divRows.length; r++) {
+            const row = divRows[r];
+            if (!row || row.every(c => String(c).trim() === '')) continue;
+            const date = parseDateStr(row[0]);
+            const rawSymbol = String(row[1] || '').trim();
+            const perShare = parseNum(row[2]);
+            const shares = parseNum(row[3]);
+            if (date && rawSymbol && perShare > 0 && shares > 0) {
+              const normKey = normalizeSymbol(rawSymbol);
+              dividends.push({
+                id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+                date,
+                symbol: normKey,
+                displaySymbol: rawSymbol,
+                perShare,
+                shares,
+                totalDividend: perShare * shares
+              });
+            }
+          }
+        }
+      }
+
+      // 2. 處理歷史交易紀錄 (優先處理歷史交易分頁，否則處理第一頁)
+      const targetSheetName = workbook.SheetNames.includes('歷史交易') ? '歷史交易' : workbook.SheetNames[0];
+      const firstSheet = workbook.Sheets[targetSheetName];
+      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+      let headerRowIdx = 0;
       for (let i = 0; i < Math.min(20, rawRows.length); i++) {
         const rowStr = rawRows[i].join('|');
         if (rowStr.includes('股') || rowStr.includes('日期') || rowStr.includes('單價') || rowStr.includes('成本') || rowStr.includes('Symbol')) {
@@ -1012,7 +1068,6 @@ function importFile(event) {
           break;
         }
       }
-      if (headerRowIdx === -1) headerRowIdx = 0;
 
       const headers = rawRows[headerRowIdx].map(h => String(h).trim());
       const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
@@ -1120,18 +1175,17 @@ function importFile(event) {
         }
       }
 
-      if (importedCount > 0) {
-        saveTransactions();
-        saveMarketPrices();
-        renderAll();
-        let msg = `成功匯入 ${importedCount} 筆資料！`;
-        if (skippedInvalidDateCount > 0) {
-          msg += `\n（已略過 ${skippedInvalidDateCount} 筆無有效日期的資料）`;
-        }
-        alert(msg);
-      } else {
-        alert('找不到符合格式的交易或庫存資料！');
-      }
+      saveTransactions();
+      saveDividends();
+      saveMarketPrices();
+      renderAll();
+
+      let msg = `資料匯入完成！`;
+      if (importedCount > 0) msg += `\n已新增 ${importedCount} 筆交易紀錄。`;
+      if (dividends.length > 0) msg += `\n配息紀錄已更新。`;
+      if (skippedInvalidDateCount > 0) msg += `\n（已略過 ${skippedInvalidDateCount} 筆無有效日期的交易）`;
+      alert(msg);
+
     } catch (err) {
       alert('檔案解析失敗：' + err.message);
     } finally {
