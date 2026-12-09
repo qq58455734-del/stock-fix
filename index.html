@@ -265,11 +265,11 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </button>
 
 <script>
-const STORAGE_KEY = 'stock_tracker_transactions_v16';
-const DIVIDEND_KEY = 'stock_tracker_dividends_v2';
-const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v8';
-const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v7';
-const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v7';
+const STORAGE_KEY = 'stock_tracker_transactions_v17';
+const DIVIDEND_KEY = 'stock_tracker_dividends_v3';
+const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v9';
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v8';
+const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v8';
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
 let dividends = JSON.parse(localStorage.getItem(DIVIDEND_KEY)) || [];
@@ -632,20 +632,22 @@ function calculatePortfolio() {
     inventory[normKey].displayName = displayNames[normKey];
     const item = inventory[normKey];
     let realizedPL = null;
+    const fee = tx.fee || 0;
 
     if (tx.type === 'BUY') {
-      const cost = (tx.price * tx.shares);
+      const cost = (tx.price * tx.shares) + fee;
       item.shares += tx.shares;
       item.totalCost += cost;
     } else if (tx.type === 'SELL') {
       const avgCost = item.shares > 0 ? (item.totalCost / item.shares) : 0;
       const costBasis = avgCost * tx.shares;
-      const netProceeds = (tx.price * tx.shares) - tx.fee;
+      const netProceeds = (tx.price * tx.shares) - fee;
       realizedPL = (item.shares > 0 || tx.importedPL === undefined || tx.importedPL === null)
         ? (netProceeds - costBasis)
         : tx.importedPL;
       totalRealizedPL += realizedPL;
-      totalSellCostBasis += costBasis > 0 ? costBasis : (tx.price * tx.shares);
+      const sellBasis = (tx.price * tx.shares) - fee;
+      totalSellCostBasis += costBasis > 0 ? costBasis : sellBasis;
 
       item.shares = Math.max(0, item.shares - tx.shares);
       item.totalCost = Math.max(0, item.totalCost - costBasis);
@@ -682,9 +684,11 @@ function calculatePortfolio() {
         }
         const avgCost = inventory[tx.normKey] ? (inventory[tx.normKey].totalCost / Math.max(1, inventory[tx.normKey].shares)) : 0;
         const costBasis = avgCost * tx.shares;
+        const fee = tx.fee || 0;
+        const netAmount = (tx.price * tx.shares) - fee;
         rangeStats[tx.date].count += 1;
-        rangeStats[tx.date].sellAmount += (tx.price * tx.shares);
-        rangeStats[tx.date].costBasis += (costBasis > 0 ? costBasis : (tx.price * tx.shares));
+        rangeStats[tx.date].sellAmount += netAmount;
+        rangeStats[tx.date].costBasis += (costBasis > 0 ? costBasis : netAmount);
         rangeStats[tx.date].pl += tx.realizedPL;
       }
     });
@@ -692,7 +696,7 @@ function calculatePortfolio() {
 
   const historyStartDate = document.getElementById('historyStartDate').value;
   const historyEndDate = document.getElementById('historyEndDate').value;
-  const hasHistoryFilter = historyStartDate || historyEndDate;
+  const hasHistoryFilter = Boolean(historyStartDate || historyEndDate);
   const filteredHistory = hasHistoryFilter ? enrichedTx.filter(t => {
     const matchesStartDate = !historyStartDate || t.date >= historyStartDate;
     const matchesEndDate = !historyEndDate || t.date <= historyEndDate;
@@ -759,16 +763,21 @@ function renderAll() {
   const divEndDate = document.getElementById('divEndDate').value;
   const divSearchInput = document.getElementById('filterDivSymbol');
   const divFilter = divSearchInput ? divSearchInput.value.trim().toLowerCase() : '';
+  const hasDivFilter = Boolean(divStartDate || divEndDate || divFilter);
 
-  const filteredDividends = dividends.filter(d => {
+  const filteredDividends = hasDivFilter ? dividends.filter(d => {
     const matchesDate = (!divStartDate || d.date >= divStartDate) && (!divEndDate || d.date <= divEndDate);
     const matchesSearch = !divFilter || d.symbol.toLowerCase().includes(divFilter) || (d.displaySymbol || '').toLowerCase().includes(divFilter);
     return matchesDate && matchesSearch;
-  });
+  }) : [];
 
   const dividendBody = document.getElementById('dividendBody');
-  if (filteredDividends.length === 0) {
-    dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
+  if (!hasDivFilter || filteredDividends.length === 0) {
+    if (!hasDivFilter) {
+      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">請輸入搜尋條件查詢配息</td></tr>';
+    } else {
+      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
+    }
   } else {
     const sortedDivs = [...filteredDividends].sort((a, b) => b.date.localeCompare(a.date));
     dividendBody.innerHTML = sortedDivs.map(d => `
@@ -785,11 +794,20 @@ function renderAll() {
     `).join('');
   }
 
+  const startDateFilter = document.getElementById('statStartDate').value;
+  const endDateFilter = document.getElementById('statEndDate').value;
+  const symbolFilter = document.getElementById('filterStatsSymbol')?.value.trim();
+  const hasStatFilter = Boolean(startDateFilter || endDateFilter || symbolFilter);
+
   const periodBody = document.getElementById('periodStatsBody');
   const periodKeys = Object.keys(rangeStats).sort((a, b) => b.localeCompare(a));
 
-  if (periodKeys.length === 0) {
-    periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">尚無已實現損益資料</td></tr>';
+  if (!hasStatFilter || periodKeys.length === 0) {
+    if (!hasStatFilter) {
+      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">請輸入日期或名稱查詢</td></tr>';
+    } else {
+      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">無已實現損益資料</td></tr>';
+    }
   } else {
     periodBody.innerHTML = periodKeys.map(key => {
       const stat = rangeStats[key];
@@ -840,8 +858,16 @@ function renderAll() {
   }
 
   const historyBody = document.getElementById('historyBody');
-  if (filteredHistory.length === 0) {
-    historyBody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>';
+  const historyStartDate = document.getElementById('historyStartDate').value;
+  const historyEndDate = document.getElementById('historyEndDate').value;
+  const hasHistoryFilter = Boolean(historyStartDate || historyEndDate);
+
+  if (!hasHistoryFilter || filteredHistory.length === 0) {
+    if (!hasHistoryFilter) {
+      historyBody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">請選擇日期區間查詢歷史交易</td></tr>';
+    } else {
+      historyBody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>';
+    }
   } else {
     historyBody.innerHTML = filteredHistory.map(tx => {
       const isBuy = tx.type === 'BUY';
@@ -855,7 +881,7 @@ function renderAll() {
         <td class="py-4 px-3 font-extrabold text-zinc-400">${tx.displayLabel}</td>
         <td class="py-4 px-3 text-right font-semibold text-zinc-200">${tx.price}</td>
         <td class="py-4 px-3 text-right font-semibold text-zinc-200">${tx.shares.toLocaleString()}</td>
-        <td class="py-4 px-3 text-right text-zinc-400">${tx.fee.toLocaleString()}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">${(tx.fee || 0).toLocaleString()}</td>
         <td class="py-4 px-3 text-right font-black text-base">${plDisplay}</td>
         <td class="py-4 px-3 text-zinc-400 text-xs truncate max-w-[120px]">${tx.note || '<span class="text-zinc-600">-</span>'}</td>
         <td class="py-4 px-3 text-center">
@@ -879,7 +905,7 @@ function exportCSV() {
     `"${t.displayLabel.replace(/"/g, '""')}"`,
     t.price,
     t.shares,
-    t.fee,
+    t.fee || 0,
     t.realizedPL !== null ? Math.round(t.realizedPL) : '',
     `"${(t.note || '').replace(/"/g, '""')}"`
   ]);
@@ -1086,7 +1112,7 @@ function importFile(event) {
             displaySymbol: rawSymbol,
             price: Number(price.toFixed(4)),
             shares,
-            fee,
+            fee: fee || 0,
             importedPL: !isNaN(importedPL) ? importedPL : null,
             note: note || (!rawDir ? '庫存/成本匯入' : '')
           });
