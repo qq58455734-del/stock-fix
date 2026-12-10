@@ -26,6 +26,19 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </head>
 <body class="p-4 md:p-6 max-w-5xl mx-auto text-zinc-400">
 
+<!-- 大盤指數橫幅 -->
+<div id="marketIndexCard" class="bg-zinc-800 p-4 rounded-3xl shadow-lg border border-zinc-700/80 mb-6 flex flex-wrap justify-between items-center">
+  <div class="flex items-center gap-3">
+    <span class="w-2 h-6 bg-red-400 rounded-full"></span>
+    <span class="text-base font-extrabold text-zinc-300">台灣加權指數 (^TPE)</span>
+  </div>
+  <div class="flex items-center gap-6 font-mono font-bold">
+    <span id="indexPrice" class="text-2xl text-white">載入中...</span>
+    <span id="indexChange" class="text-lg text-zinc-400">--</span>
+    <span id="indexChangePct" class="text-lg">--</span>
+  </div>
+</div>
+
 <!-- 頂部多層總覽卡片 -->
 <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
 <div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
@@ -217,8 +230,6 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </div>
 </div>
 
-
-
 <!-- 歷史交易明細 -->
 <div class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80">
 <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
@@ -287,7 +298,77 @@ const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById('txDate').value = localToday;
   document.getElementById('divDate').value = localToday;
+  fetchMarketData();
+  setInterval(fetchMarketData, 60000); // 每分鐘自動刷新大盤
 });
+
+// 抓取台灣大盤指數函式
+async function fetchMarketData() {
+  const priceEl = document.getElementById('indexPrice');
+  const changeEl = document.getElementById('indexChange');
+  const changePctEl = document.getElementById('indexChangePct');
+
+  try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL + '&t=' + Date.now());
+    if (!response.ok) throw new Error('無法取得市場資料');
+    const csvText = await response.text();
+    const rows = parseCSV(csvText);
+    if (!rows.length) throw new Error('試算表 CSV 沒有資料');
+
+    const headerRowIndex = rows.findIndex(r =>
+      findHeaderIndex(r, ['漲跌', '漲跌價', '漲跌點數']) >= 0 &&
+      findHeaderIndex(r, ['漲幅', '漲跌幅', '漲幅百分比']) >= 0
+    );
+    const headers = headerRowIndex >= 0 ? rows[headerRowIndex] : [];
+    const codeIndex = findHeaderIndex(headers, ['股票代號', '代號', '股票代码', '證券代號', '代碼', 'symbol', 'code']);
+    const nameIndex = findHeaderIndex(headers, ['股票名稱', '名稱', '商品名稱', '股名', 'name']);
+    const priceIndex = findHeaderIndex(headers, ['成交價', '現價', '市價', '最新價', '收盤價', '指數', 'price']);
+    const changeIndex = findHeaderIndex(headers, ['漲跌', '漲跌價', '漲跌點數']);
+    const pctIndex = findHeaderIndex(headers, ['漲幅', '漲跌幅', '漲幅百分比']);
+
+    let twiiRow = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (i === headerRowIndex || !rows[i]?.length) continue;
+      const rowStr = rows[i].join('|').toUpperCase();
+      if (rowStr.includes('TWII') || rowStr.includes('台灣加權指數') || rowStr.includes('大盤')) {
+        twiiRow = rows[i];
+        break;
+      }
+    }
+
+    if (twiiRow) {
+      let price = priceIndex >= 0 ? parseExcelNum(twiiRow[priceIndex]) : null;
+      if (!(price > 0)) {
+        for (let c = 0; c < twiiRow.length; c++) {
+          if (c === codeIndex || c === nameIndex || c === changeIndex || c === pctIndex) continue;
+          const n = parseExcelNum(twiiRow[c]);
+          if (n !== null && n > 1000) { price = n; break; }
+        }
+      }
+
+      const change = changeIndex >= 0 ? parseExcelNum(twiiRow[changeIndex]) : null;
+      const changePct = pctIndex >= 0 ? parseSheetPercent(twiiRow[pctIndex]) : null;
+
+      if (priceEl && price !== null && price > 0) {
+        priceEl.textContent = price.toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      if (changeEl && change !== null) {
+        const sign = change > 0 ? '+' : '';
+        changeEl.textContent = `${sign}${change.toFixed(2)}`;
+        changeEl.className = `text-lg ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+      }
+
+      if (changePctEl && changePct !== null) {
+        const sign = changePct > 0 ? '+' : '';
+        changePctEl.textContent = `(${sign}${changePct.toFixed(2)}%)`;
+        changePctEl.className = `text-lg ${changePct > 0 ? 'text-red-400' : changePct < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+      }
+    }
+  } catch (error) {
+    console.warn('大盤數據抓取異常，稍後重試:', error);
+  }
+}
 
 window.onscroll = function() {
     const btn = document.getElementById('scrollToTopBtn');
