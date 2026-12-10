@@ -82,7 +82,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </svg>
 </span>
 </div>
-<div id="totalDividendCard" class="text-xl sm:text-2xl font-black text-blue-400">$0</div>
+<div id="totalDividendCard" class="text-xl sm:text-2xl font-black text-blue-500">$0</div>
 </div>
 
 <div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
@@ -868,10 +868,10 @@ function renderAll() {
     dividendBody.innerHTML = sortedDivs.map(d => `
       <tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
         <td class="py-3.5 px-3 text-zinc-400 text-xs font-semibold">${d.date}</td>
-        <td class="py-3.5 px-3 text-blue-400 font-bold">${d.displaySymbol || d.symbol}</td>
+        <td class="py-3.5 px-3 text-white font-bold">${d.displaySymbol || d.symbol}</td>
         <td class="py-3.5 px-3 text-right text-red-400">${d.perShare.toFixed(3)}</td>
         <td class="py-3.5 px-3 text-right text-zinc-400">${d.shares.toLocaleString()}</td>
-        <td class="py-3.5 px-3 text-right font-bold text-blue-400">$${formatCurrency(d.totalDividend)}</td>
+        <td class="py-3.5 px-3 text-right font-bold text-blue-500">$${formatCurrency(d.totalDividend)}</td>
         <td class="py-3.5 px-3 text-center">
           <button onclick="deleteDividend('${d.id}')" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-bold px-3 py-1 rounded-lg text-xs transition">刪除</button>
         </td>
