@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Portfolio Manager by 鄭鴻坤</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #18181b; }
+.profit { color: #f87171; font-weight: bold; }
+.loss { color: #4ade80; font-weight: bold; }
+#scrollToTopBtn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: none;
+    z-index: 50;
+}
+.card-hover:hover {
+    background-color: #323238 !important;
+    border-color: #52525b !important;
+    transition: all 0.2s ease;
+}
+</style>
+</head>
+<body class="p-4 md:p-6 max-w-5xl mx-auto text-zinc-400">
+
+<!-- 大盤指數橫幅 -->
+<div id="marketIndexCard" class="bg-zinc-800 p-4 rounded-3xl shadow-lg border border-zinc-700/80 mb-6 flex flex-wrap justify-between items-center">
+  <div class="flex items-center gap-3">
+    <span class="w-2 h-6 bg-red-400 rounded-full"></span>
+    <span class="text-base font-extrabold text-zinc-300">台灣加權指數 (^TPE)</span>
+  </div>
+  <div class="flex items-center gap-6 font-mono font-bold">
+    <span id="indexPrice" class="text-2xl text-white">待下次開盤...</span>
+    <span id="indexChange" class="text-base text-zinc-400">--</span>
+    <span id="indexChangePct" class="text-base">--</span>
+  </div>
+</div>
+
+<!-- 頂部多層總覽卡片 -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-zinc-400 text-base font-bold">庫存損益</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#80FFFF] bg-zinc-700 border border-zinc-600 px-2 py-0.5 rounded-full">
+明細
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
+<div id="totalUnrealizedPL" class="text-base sm:text-2xl font-black text-zinc-600">$0</div>
+</div>
+
+<div onclick="document.getElementById('realizedStatsSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-zinc-400 text-base font-bold">累計損益</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#80FFFF] bg-zinc-700 border border-zinc-600 px-2 py-0.5 rounded-full">
+查詢
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
+<div class="flex items-baseline flex-wrap gap-1.5">
+<span id="totalRealizedPL" class="text-xl sm:text-2xl font-black text-zinc-600">$0</span>
+<span id="totalReturnRate" class="text-sm font-bold text-zinc-500">(0.00%)</span>
+</div>
+</div>
+
+<div onclick="document.getElementById('dividendSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
+<div class="flex items-center justify-between mb-1">
+<div class="text-zinc-400 text-base font-medium">配息總額</div>
+<span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#80FFFF] bg-zinc-700 border border-zinc-600 px-2 py-0.5 rounded-full">
+查詢
+<svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+</svg>
+</span>
+</div>
+<div id="totalDividendCard" class="text-xl sm:text-2xl font-black text-zinc-300">$0</div>
+</div>
+
+<div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
+<div class="text-zinc-400 text-base font-medium mb-1">持股成本</div>
+<div id="totalHoldingCostCard" class="text-xl sm:text-2xl font-black text-zinc-400">$0</div>
+</div>
+</div>
+
+<!-- 目前持股 -->
+<div id="holdings" class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+<h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
+<span class="w-2 h-6 bg-red-400 rounded-full mr-2"></span>目前持股
+</h2>
+<div class="flex flex-wrap items-center gap-3">
+<label class="flex items-center gap-1.5 text-xs font-bold text-zinc-400 cursor-pointer select-none">
+<input type="checkbox" id="autoUpdateToggle" onchange="toggleAutoUpdate()" checked class="w-4 h-4 accent-blue-400 rounded">
+<span> 60 秒自動更新</span>
+</label>
+<span id="lastSyncTime" class="text-xs text-zinc-400 font-medium"></span>
+<button onclick="fetchAllStockPrices(false)" class="bg-black hover:bg-zinc-600 text-zinc-400 border border-zinc-600 text-xs py-1.5 px-3 rounded-xl font-bold transition shadow-sm">
+🔄 更新市價
+</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse whitespace-nowrap">
+<thead>
+<tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th class="py-3 px-3 sticky left-0 z-10 bg-zinc-800/80">股票名稱/代號</th>
+<th class="py-3 px-3 text-right">成交價</th>
+<th class="py-3 px-3 text-right">漲跌</th>
+<th class="py-3 px-3 text-right">漲幅</th>
+<th class="py-3 px-3 text-right">損益</th>
+<th class="py-3 px-3 text-right">持有股數</th>
+<th class="py-3 px-3 text-right">平均價</th>
+<th class="py-3 px-3 text-right">庫存成本</th>
+</tr>
+</thead>
+<tbody id="holdingsBody" class="divide-y divide-zinc-700/60 text-sm font-medium">
+<tr><td colspan="8" class="py-6 text-center text-zinc-400 font-medium">尚無持股或交易紀錄</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- 新增交易明細 -->
+<div class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<h2 class="text-lg font-extrabold text-zinc-400 mb-3 flex items-center">
+<span class="w-2 h-6 bg-red-400 rounded-full mr-2"></span>新增交易明細
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+<input type="date" id="txDate" style="color-scheme: dark;" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 font-medium text-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<select id="txType" onchange="updateTxTypeColor(this)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 focus:ring-2 focus:ring-zinc-400 focus:outline-none">
+<option value="BUY" class="text-red-400 font-bold bg-zinc-900">買進 (Buy)</option>
+<option value="SELL" class="text-green-400 font-bold bg-zinc-900">賣出 (Sell)</option>
+</select>
+<input type="text" id="txSymbol" placeholder="股票名稱 / 代號 ※例 : 台積電(2330)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="txPrice" step="0.01" placeholder="成交單價" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="txShares" placeholder="股數 (例 : 1000)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="txFee" placeholder="手續費+交易稅 (選填)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="text" id="txNote" placeholder="備註 (選填)" class="col-span-1 md:col-span-2 border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+</div>
+<div class="flex justify-center">
+<button class="mx-auto block bg-black hover:bg-zinc-600 text-[#4DFFFF] font-extrabold py-3 px-16 rounded-2xl shadow-md border border-zinc-700 transition active:scale-95" onclick="addTransaction()">確 認</button>
+</div>
+<p class="mt-6 text-xs text-zinc-400">※ 損益採「移動平均成本法」計算；台股紅字代表獲利/買進，綠字代表虧損/賣出。</p>
+</div>
+
+<!-- 新增配息明細 -->
+<div class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<h2 class="text-lg font-extrabold text-zinc-400 mb-3 flex items-center">
+<span class="w-2 h-6 bg-[#46A3FF] rounded-full mr-2"></span>新增配息明細
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+<input type="date" id="divDate" style="color-scheme: dark;" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 font-medium text-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="text" id="divSymbol" placeholder="股票名稱 / 代號" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="divPerShare" step="0.001" placeholder="每股配息 (元)" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+<input type="number" id="divShares" placeholder="配息股數" class="border border-zinc-600 rounded-2xl p-3 bg-zinc-900 text-zinc-400 placeholder-zinc-400 focus:border-zinc-400 focus:ring-2 focus:ring-zinc-400 outline-none transition">
+</div>
+<div class="flex justify-center">
+<button class="mx-auto block bg-black hover:bg-zinc-600 text-[#46A3FF] font-extrabold py-3 px-16 rounded-2xl shadow-md border border-zinc-700 transition active:scale-95" onclick="addDividend()">新增配息</button>
+</div>
+</div>
+
+<!-- 股票配息查詢 -->
+<div id="dividendSection" class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+<h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
+<span class="w-2 h-6 bg-[#80FFFF] rounded-full mr-2"></span>股票配息查詢
+</h2>
+<div class="flex flex-wrap items-center gap-2">
+<input type="date" id="divStartDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="開始日期">
+<span class="text-zinc-500">至</span>
+<input type="date" id="divEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
+<input type="text" id="filterDivSymbol" oninput="renderAll()" placeholder="輸入 名稱/代碼" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 placeholder-zinc-400 rounded-xl px-3 py-1.5 text-sm w-44 outline-none focus:ring-2 focus:ring-zinc-400 transition">
+</div>
+</div>
+
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th style="white-space:nowrap" class="py-3 px-3">除息日期</th>
+<th class="py-3 px-3">股票名稱/代號</th>
+<th class="py-3 px-3 text-right">每股配息</th>
+<th class="py-3 px-3 text-right">配息股數</th>
+<th class="py-3 px-3 text-right">配息總額</th>
+<th class="py-3 px-3 text-center">操作</th>
+</tr>
+</thead>
+<tbody id="dividendBody" class="divide-y divide-zinc-700/60 text-sm font-medium">
+<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">尚無配息紀錄</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- 已實現損益查詢 -->
+<div id="realizedStatsSection" class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80 mb-6">
+<div class="flex flex-wrap justify-between items-center mb-4 gap-2">
+<h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
+<span class="w-2 h-6 bg-yellow-400 rounded-full mr-2"></span>已實現損益查詢
+</h2>
+<div class="flex flex-wrap items-center gap-2">
+<input type="date" id="statStartDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="開始日期">
+<span class="text-zinc-500">至</span>
+<input type="date" id="statEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
+<input type="text" id="filterStatsSymbol" oninput="renderAll()" placeholder="輸入 名稱/代碼" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 placeholder-zinc-400 rounded-xl px-3 py-1.5 text-sm w-44 outline-none focus:ring-2 focus:ring-zinc-400 transition">
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th style="white-space:nowrap" class="py-3 px-3">日期</th>
+<th class="py-3 px-3 text-right">交易<br>筆數</th>
+<th class="py-3 px-3 text-right">成交<br>金額</th>
+<th class="py-3 px-3 text-right">實現<br>損益</th>
+<th class="py-3 px-3 text-right">報酬率</th>
+</tr>
+</thead>
+<tbody id="periodStatsBody" class="divide-y divide-zinc-700/60 text-sm">
+<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">尚無已實現損益資料</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- 歷史交易明細 -->
+<div class="bg-zinc-800 p-5 rounded-3xl shadow-lg border border-zinc-700/80">
+<div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+<h2 class="text-lg font-extrabold text-zinc-400 flex items-center">
+<span class="w-2 h-6 bg-green-400 rounded-full mr-2"></span>歷史交易明細
+</h2>
+<div class="flex flex-wrap items-center gap-2">
+<input type="date" id="historyStartDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-800 text-zinc-400 rounded-xl px-3 py-1.5 text-xs md:text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="起始日期">
+<span class="text-zinc-500">至</span>
+<input type="date" id="historyEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-800 text-zinc-400 rounded-xl px-3 py-1.5 text-xs md:text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
+<label class="bg-black hover:bg-zinc-800 text-green-400 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold cursor-pointer transition shadow">
+匯入 Excel/CSV
+<input type="file" id="importFile" accept=".csv, .xlsx, .xls" class="hidden" onchange="importFile(event)">
+</label>
+<button onclick="exportCSV()" class="bg-black hover:bg-zinc-800 text-yellow-300 border border-zinc-600 text-xs md:text-sm py-2 px-4 rounded-xl font-bold transition shadow">匯出 CSV</button>
+<button onclick="if (confirm('確定要清空資料嗎？')) { clearAllData(); }" class="bg-red-900/60 hover:bg-red-800 text-red-200 border border-red-700/60 text-xs px-3 rounded-xl font-bold transition">Del</button>
+</div>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse text-xs md:text-sm whitespace-nowrap">
+<thead>
+<tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
+<th class="py-3 px-3">日期</th>
+<th class="py-3 px-3">買賣</th>
+<th class="py-3 px-3">股票</th>
+<th class="py-3 px-3 text-right">單價</th>
+<th class="py-3 px-3 text-right">股數</th>
+<th class="py-3 px-3 text-right">費用</th>
+<th class="py-3 px-3 text-right">已實現損益</th>
+<th class="py-3 px-3">備註</th>
+<th class="py-3 px-3 text-center">操作</th>
+</tr>
+</thead>
+<tbody id="historyBody" class="divide-y divide-zinc-700/60 text-zinc-200">
+<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<!-- 返回頂部懸浮按鈕 -->
+<button id="scrollToTopBtn" onclick="scrollToTop()" class="bg-zinc-600 hover:bg-zinc-200 text-black border border-zinc-700 p-3 rounded-full shadow-xl transition transform active:scale-95 flex items-center justify-center">
+<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+</svg>
+</button>
+
+<script>
+const STORAGE_KEY = 'stock_tracker_transactions_v16';
+const DIVIDEND_KEY = 'stock_tracker_dividends_v2';
+const MARKET_PRICE_KEY = 'stock_tracker_market_prices_v8';
+const MARKET_CHANGE_KEY = 'stock_tracker_market_changes_v7';
+const AUTO_UPDATE_KEY = 'stock_tracker_auto_update_v7';
+
+let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+let dividends = JSON.parse(localStorage.getItem(DIVIDEND_KEY)) || [];
+let marketPrices = JSON.parse(localStorage.getItem(MARKET_PRICE_KEY)) || {};
+let marketChanges = JSON.parse(localStorage.getItem(MARKET_CHANGE_KEY)) || {};
+let autoUpdateTimer = null;
+
+const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vS4T56sFTEmvimWyhOX10x7-d9TTCEU34vzV8w3lIQABsL9yMd7sGQ7pFewiJmI3zRtslQsuHz5O7BY/pub?output=csv';
+
+const now = new Date();
+const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById('txDate').value = localToday;
+  document.getElementById('divDate').value = localToday;
+  fetchMarketData();
+  setInterval(fetchMarketData, 60000); // 每分鐘自動刷新大盤
+});
+
+// 抓取台灣大盤指數函式
+async function fetchMarketData() {
+  const priceEl = document.getElementById('indexPrice');
+  const changeEl = document.getElementById('indexChange');
+  const changePctEl = document.getElementById('indexChangePct');
+
+  try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL + '&t=' + Date.now());
+    if (!response.ok) throw new Error('無法取得市場資料');
+    const csvText = await response.text();
+    const rows = parseCSV(csvText);
+    if (!rows.length) return;
+
+    const headerRowIndex = rows.findIndex(r =>
+      findHeaderIndex(r, ['漲跌', '漲跌價', '漲跌點數']) >= 0 &&
+      findHeaderIndex(r, ['漲幅', '漲跌幅', '漲幅百分比']) >= 0
+    );
+    const headers = headerRowIndex >= 0 ? rows[headerRowIndex] : [];
+    const codeIndex = findHeaderIndex(headers, ['股票代號', '代號', '股票代码', '證券代號', '代碼', 'symbol', 'code']);
+    const nameIndex = findHeaderIndex(headers, ['股票名稱', '名稱', '商品名稱', '股名', 'name']);
+    const priceIndex = findHeaderIndex(headers, ['成交價', '現價', '市價', '最新價', '收盤價', '指數', 'price']);
+    const changeIndex = findHeaderIndex(headers, ['漲跌', '漲跌價', '漲跌點數']);
+    const pctIndex = findHeaderIndex(headers, ['漲幅', '漲跌幅', '漲幅百分比']);
+
+    let twiiRow = null;
+    for (let i = 0; i < rows.length; i++) {
+      if (i === headerRowIndex || !rows[i]?.length) continue;
+      const rowStr = rows[i].join('|').toUpperCase();
+      if (rowStr.includes('TWII') || rowStr.includes('台灣加權指數') || rowStr.includes('大盤')) {
+        twiiRow = rows[i];
+        break;
+      }
+    }
+
+    if (twiiRow) {
+      let price = priceIndex >= 0 ? parseExcelNum(twiiRow[priceIndex]) : null;
+      if (!(price > 0)) {
+        for (let c = 0; c < twiiRow.length; c++) {
+          if (c === codeIndex || c === nameIndex || c === changeIndex || c === pctIndex) continue;
+          const n = parseExcelNum(twiiRow[c]);
+          if (n !== null && n > 1000) { price = n; break; }
+        }
+      }
+
+      const change = changeIndex >= 0 ? parseExcelNum(twiiRow[changeIndex]) : null;
+      const changePct = pctIndex >= 0 ? parseSheetPercent(twiiRow[pctIndex]) : null;
+
+      if (priceEl && price !== null && price > 0) {
+        priceEl.textContent = price.toLocaleString('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      if (changeEl && change !== null) {
+        const sign = change > 0 ? '+' : '';
+        changeEl.textContent = `${sign}${change.toFixed(2)}`;
+        changeEl.className = `text-lg ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+      }
+
+      if (changePctEl && changePct !== null) {
+        const sign = changePct > 0 ? '+' : '';
+        changePctEl.textContent = `(${sign}${changePct.toFixed(2)}%)`;
+        changePctEl.className = `text-lg ${changePct > 0 ? 'text-red-400' : changePct < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+      }
+    }
+  } catch (error) {
+    console.warn('大盤數據抓取異常，稍後重試:', error);
+  }
+}
+
+window.onscroll = function() {
+    const btn = document.getElementById('scrollToTopBtn');
+    if (document.body.scrollTop > 300 || document.documentElement.scrollTop > 300) {
+        btn.style.display = 'flex';
+    } else {
+        btn.style.display = 'none';
+    }
+};
+
+function scrollToTop() {
+    window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function parseExcelNum(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const cleaned = String(val).replace(/,/g, '').replace('%', '').trim();
+  const num = Number(cleaned);
+  return Number.isFinite(num) ? num : null;
+}
+
+function formatDirectChange(rawVal) {
+  const num = parseExcelNum(rawVal);
+  if (num === null) return '--';
+  const sign = num > 0 ? '+' : '';
+  return `${sign}${num.toFixed(2)}`;
+}
+
+function formatDirectChangePct(rawVal, { fromDecimal = false } = {}) {
+  const rawStr = String(rawVal ?? '').trim();
+  const num = parseExcelNum(rawStr);
+  if (num === null) return '--';
+  const pct = fromDecimal ? num * 100 : num;
+  const sign = pct > 0 ? '+' : '';
+  return `${sign}${pct.toFixed(2)}%`;
+}
+
+function normalizeSymbol(symbol) {
+  if (!symbol) return '';
+  const str = String(symbol).trim().toUpperCase();
+  let match = str.match(/\(([0-9A-Z]{4,7})\)/);
+  if (match) return match[1];
+  match = str.match(/^([0-9A-Z]{4,7})(?:\s|$|-)/);
+  if (match) return match[1];
+  match = str.match(/(\d{4,6}[A-Z]{0,2})/);
+  if (match) return match[1];
+  return str;
+}
+
+function getDisplaySymbol(tx) {
+  return tx.displaySymbol || tx.symbol;
+}
+
+function formatStockNameDisplay(rawSymbol, isProfit) {
+  if (!rawSymbol) return '';
+  const str = String(rawSymbol).trim();
+  const colorClass = isProfit > 0 ? 'profit' : (isProfit < 0 ? 'loss' : 'text-zinc-400');
+  const match = str.match(/^(.*?)[（\(]([0-9A-Z]+)[）\)]$/);
+  if (match) {
+    const namePart = match[1].trim();
+    const codePart = match[2].trim();
+    return `<div class="leading-none font-bold ${colorClass}">${namePart}</div><div class="text-xs text-zinc-400 font-normal mt-1">(${codePart})</div>`;
+  }
+  return `<div class="leading-none font-bold ${colorClass}">${str}</div>`;
+}
+
+function saveTransactions() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function saveDividends() {
+  localStorage.setItem(DIVIDEND_KEY, JSON.stringify(dividends));
+}
+
+function saveMarketPrices() {
+  localStorage.setItem(MARKET_PRICE_KEY, JSON.stringify(marketPrices));
+}
+
+function updateMarketPrice(normKey, val) {
+  const parsed = parseFloat(val);
+  if (isNaN(parsed) || parsed <= 0) {
+    delete marketPrices[normKey];
+  } else {
+    marketPrices[normKey] = parsed;
+  }
+  saveMarketPrices();
+  renderAll();
+}
+
+function toggleAutoUpdate() {
+  const isChecked = document.getElementById('autoUpdateToggle').checked;
+  localStorage.setItem(AUTO_UPDATE_KEY, isChecked ? '1' : '0');
+  if (autoUpdateTimer) {
+    clearInterval(autoUpdateTimer);
+    autoUpdateTimer = null;
+  }
+  if (isChecked) {
+    autoUpdateTimer = setInterval(() => {
+      fetchAllStockPrices(true);
+    }, 60000);
+  }
+}
+
+function initAutoUpdate() {
+  const saved = localStorage.getItem(AUTO_UPDATE_KEY);
+  const toggleEl = document.getElementById('autoUpdateToggle');
+  toggleEl.checked = saved === null ? true : saved === '1';
+  toggleAutoUpdate();
+  if (toggleEl.checked) {
+    fetchAllStockPrices(true);
+  }
+}
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { cell += '"'; i++; }
+      else quoted = !quoted;
+    } else if (ch === ',' && !quoted) {
+      row.push(cell.trim()); cell = '';
+    } else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell.trim());
+      if (row.some(v => v !== '')) rows.push(row);
+      row = []; cell = '';
+    } else cell += ch;
+  }
+  row.push(cell.trim());
+  if (row.some(v => v !== '')) rows.push(row);
+  return rows;
+}
+
+function normalizeHeader(value) {
+  return String(value ?? '').replace(/[\s　_\-]/g, '').replace(/[()（）]/g, '').toLowerCase();
+}
+
+function findHeaderIndex(headers, candidates) {
+  return headers.findIndex(h => candidates.includes(normalizeHeader(h)));
+}
+
+function parseSheetPercent(value) {
+  const raw = String(value ?? '').trim();
+  const num = parseExcelNum(raw);
+  if (num === null) return null;
+  return num;
+}
+
+async function fetchAllStockPrices(silent = false) {
+  const { inventory } = calculatePortfolio();
+  const activeSymbols = Object.keys(inventory).filter(k => inventory[k].shares > 0);
+  if (activeSymbols.length === 0) {
+    if (!silent) alert('目前沒有持有中的股票庫存！');
+    return;
+  }
+  const statusEl = document.getElementById('lastSyncTime');
+  if (statusEl) statusEl.textContent = '同步中...';
+  try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL + '&t=' + Date.now());
+    if (!response.ok) throw new Error(`試算表回應錯誤：${response.status}`);
+    const rows = parseCSV(await response.text());
+    if (!rows.length) throw new Error('試算表 CSV 沒有資料');
+
+    const headerRowIndex = rows.findIndex(r =>
+      findHeaderIndex(r, ['漲跌', '漲跌價', '漲跌點數']) >= 0 &&
+      findHeaderIndex(r, ['漲幅', '漲跌幅', '漲幅百分比']) >= 0
+    );
+    const headers = headerRowIndex >= 0 ? rows[headerRowIndex] : [];
+    const codeIndex = findHeaderIndex(headers, ['股票代號', '代號', '股票代码', '證券代號', '代碼', 'symbol', 'code']);
+    const changeIndex = findHeaderIndex(headers, ['漲跌', '漲跌價', '漲跌點數']);
+    const pctIndex = findHeaderIndex(headers, ['漲幅', '漲跌幅', '漲幅百分比']);
+    const priceIndex = findHeaderIndex(headers, ['成交價', '現價', '市價', '最新價', '收盤價', '股價', 'price']);
+
+    let updatedCount = 0;
+    const foundPrices = {};
+    const foundChanges = {};
+
+    rows.forEach((row, rowIndex) => {
+      if (rowIndex === headerRowIndex || !row?.length) return;
+      let parsedCode = null;
+      if (codeIndex >= 0 && row[codeIndex]) {
+        const m = String(row[codeIndex]).toUpperCase().match(/\d{4,6}[A-Z]{0,2}/);
+        if (m) parsedCode = m[0];
+      }
+      if (!parsedCode) {
+        for (const cell of row) {
+          const clean = String(cell).replace(/[\s,]/g, '').toUpperCase();
+          if (/^\d{4,6}[A-Z]{0,2}$/.test(clean) || /^\d{4}\.[A-Z]{2}$/.test(clean)) {
+            parsedCode = clean.replace(/\.[A-Z]{2}$/, '');
+            break;
+          }
+        }
+      }
+      if (!parsedCode) return;
+      let parsedPrice = priceIndex >= 0 ? parseExcelNum(row[priceIndex]) : null;
+      if (!(parsedPrice > 0)) {
+        for (const cell of row) {
+          const n = parseExcelNum(cell);
+          if (n !== null && n > 0.1 && n < 1000000) { parsedPrice = n; break; }
+        }
+      }
+      const key = normalizeSymbol(parsedCode);
+      if (parsedPrice > 0) foundPrices[key] = parsedPrice;
+      const change = changeIndex >= 0 ? parseExcelNum(row[changeIndex]) : null;
+      const pct = pctIndex >= 0 ? parseSheetPercent(row[pctIndex]) : null;
+      if (change !== null || pct !== null) {
+        foundChanges[key] = { change, changePct: pct, syncedAt: Date.now() };
+      }
+    });
+
+    for (const sym of activeSymbols) {
+      if (foundPrices[sym] > 0) {
+        marketPrices[sym] = Number(foundPrices[sym].toFixed(2));
+        updatedCount++;
+      }
+      if (foundChanges[sym]) marketChanges[sym] = foundChanges[sym];
+    }
+    saveMarketPrices();
+    localStorage.setItem(MARKET_CHANGE_KEY, JSON.stringify(marketChanges));
+    renderAll();
+    const syncNow = new Date();
+    const timeStr = `${String(syncNow.getHours()).padStart(2, '0')}:${String(syncNow.getMinutes()).padStart(2, '0')}:${String(syncNow.getSeconds()).padStart(2, '0')}`;
+    if (statusEl) statusEl.textContent = `上次更新：${timeStr}`;
+    if (!silent) alert(`同步完成！共更新 ${updatedCount} 檔庫存股票的最新市價。`);
+  } catch (err) {
+    console.error('同步試算表股價失敗：', err);
+    if (statusEl) statusEl.textContent = '自動同步失敗';
+    if (!silent) alert('同步失敗：' + err.message + '\n請確認 Google 試算表已發布為 CSV。');
+  }
+}
+
+function addTransaction() {
+  const date = document.getElementById('txDate').value;
+  const type = document.getElementById('txType').value;
+  const rawSymbol = document.getElementById('txSymbol').value.trim();
+  const price = parseFloat(document.getElementById('txPrice').value);
+  const shares = parseInt(document.getElementById('txShares').value, 10);
+  const fee = parseFloat(document.getElementById('txFee').value) || 0;
+  const note = document.getElementById('txNote').value.trim();
+
+  if (!date || !rawSymbol || isNaN(price) || price <= 0 || isNaN(shares) || shares <= 0) {
+    alert('請填寫完整的日期、股票代號/名稱、單價與股數！');
+    return;
+  }
+
+  const normKey = normalizeSymbol(rawSymbol);
+  transactions.push({
+    id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+    date,
+    type,
+    symbol: normKey,
+    displaySymbol: rawSymbol,
+    price,
+    shares,
+    fee,
+    note
+  });
+  saveTransactions();
+  document.getElementById('txPrice').value = '';
+  document.getElementById('txShares').value = '';
+  document.getElementById('txFee').value = '';
+  document.getElementById('txNote').value = '';
+  renderAll();
+}
+
+function deleteTransaction(id) {
+  if (!confirm('確定要刪除此筆交易紀錄嗎？')) return;
+  transactions = transactions.filter(t => t.id !== id);
+  saveTransactions();
+  renderAll();
+}
+
+function addDividend() {
+  const date = document.getElementById('divDate').value;
+  const rawSymbol = document.getElementById('divSymbol').value.trim();
+  const perShare = parseFloat(document.getElementById('divPerShare').value);
+  const shares = parseInt(document.getElementById('divShares').value, 10);
+
+  if (!date || !rawSymbol || isNaN(perShare) || perShare <= 0 || isNaN(shares) || shares <= 0) {
+    alert('請填寫完整的發放日期、股票名稱/代號、每股配息與股數！');
+    return;
+  }
+
+  const totalDividend = perShare * shares;
+  const normKey = normalizeSymbol(rawSymbol);
+
+  dividends.push({
+    id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
+    date,
+    symbol: normKey,
+    displaySymbol: rawSymbol,
+    perShare,
+    shares,
+    totalDividend
+  });
+
+  saveDividends();
+  document.getElementById('divPerShare').value = '';
+  document.getElementById('divShares').value = '';
+  renderAll();
+}
+
+function deleteDividend(id) {
+  if (!confirm('確定要刪除此筆配息紀錄嗎？')) return;
+  dividends = dividends.filter(d => d.id !== id);
+  saveDividends();
+  renderAll();
+}
+
+function clearAllData() {
+  if (!confirm('確定要清空所有交易與配息紀錄嗎？此動作無法復原！')) return;
+  transactions = [];
+  dividends = [];
+  marketPrices = {};
+  saveTransactions();
+  saveDividends();
+  saveMarketPrices();
+  renderAll();
+}
+
+function calculatePortfolio() {
+  const sorted = [...transactions].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  const inventory = {};
+  const displayNames = {};
+  let totalRealizedPL = 0;
+  let totalSellCostBasis = 0;
+
+  const startDate = document.getElementById('statStartDate').value;
+  const endDate = document.getElementById('statEndDate').value;
+  const statsSearchInput = document.getElementById('filterStatsSymbol');
+  const statsFilter = statsSearchInput ? statsSearchInput.value.trim().toLowerCase() : '';
+
+  const enrichedTx = sorted.map(tx => {
+    const normKey = normalizeSymbol(tx.symbol);
+    const dispName = getDisplaySymbol(tx);
+    if (!displayNames[normKey] || dispName.length > displayNames[normKey].length) {
+      displayNames[normKey] = dispName;
+    }
+    if (!inventory[normKey]) {
+      inventory[normKey] = { shares: 0, totalCost: 0, displayName: displayNames[normKey] };
+    }
+    inventory[normKey].displayName = displayNames[normKey];
+    const item = inventory[normKey];
+    let realizedPL = null;
+
+    if (tx.type === 'BUY') {
+      const cost = (tx.price * tx.shares);
+      item.shares += tx.shares;
+      item.totalCost += cost;
+    } else if (tx.type === 'SELL') {
+      const avgCost = item.shares > 0 ? (item.totalCost / item.shares) : 0;
+      const costBasis = avgCost * tx.shares;
+      const netProceeds = (tx.price * tx.shares) - tx.fee;
+      realizedPL = (item.shares > 0 || tx.importedPL === undefined || tx.importedPL === null)
+        ? (netProceeds - costBasis)
+        : tx.importedPL;
+      totalRealizedPL += realizedPL;
+      totalSellCostBasis += costBasis > 0 ? costBasis : (tx.price * tx.shares);
+
+      item.shares = Math.max(0, item.shares - tx.shares);
+      item.totalCost = Math.max(0, item.totalCost - costBasis);
+    }
+    return { ...tx, normKey, displayLabel: dispName, realizedPL };
+  });
+
+  let currentTotalCost = 0;
+  let totalUnrealizedPL = 0;
+  Object.entries(inventory).forEach(([normKey, inv]) => {
+    if (inv.shares > 0) {
+      currentTotalCost += inv.totalCost;
+      const mktPrice = marketPrices[normKey];
+      if (mktPrice !== undefined && !isNaN(mktPrice) && mktPrice > 0) {
+        const marketValue = mktPrice * inv.shares;
+        inv.unrealizedPL = marketValue - inv.totalCost;
+        totalUnrealizedPL += inv.unrealizedPL;
+      } else {
+        inv.unrealizedPL = 0;
+      }
+    }
+  });
+
+  const rangeStats = {};
+  const hasStatFilter = startDate || endDate || statsFilter;
+  if (hasStatFilter) {
+    enrichedTx.filter(t => t.type === 'SELL' && t.realizedPL !== null).forEach(tx => {
+      const matchesDate = (!startDate || tx.date >= startDate) && (!endDate || tx.date <= endDate);
+      const matchesSearch = !statsFilter || tx.normKey.toLowerCase().includes(statsFilter) || tx.displayLabel.toLowerCase().includes(statsFilter);
+
+      if (matchesDate && matchesSearch) {
+        if (!rangeStats[tx.date]) {
+          rangeStats[tx.date] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0 };
+        }
+        const avgCost = inventory[tx.normKey] ? (inventory[tx.normKey].totalCost / Math.max(1, inventory[tx.normKey].shares)) : 0;
+        const costBasis = avgCost * tx.shares;
+        rangeStats[tx.date].count += 1;
+        rangeStats[tx.date].sellAmount += (tx.price * tx.shares);
+        rangeStats[tx.date].costBasis += (costBasis > 0 ? costBasis : (tx.price * tx.shares));
+        rangeStats[tx.date].pl += tx.realizedPL;
+      }
+    });
+  }
+
+  const historyStartDate = document.getElementById('historyStartDate').value;
+  const historyEndDate = document.getElementById('historyEndDate').value;
+  const hasHistoryFilter = historyStartDate || historyEndDate;
+  const filteredHistory = hasHistoryFilter ? enrichedTx.filter(t => {
+    const matchesStartDate = !historyStartDate || t.date >= historyStartDate;
+    const matchesEndDate = !historyEndDate || t.date <= historyEndDate;
+    return matchesStartDate && matchesEndDate;
+  }) : [];
+
+  return {
+    enrichedTx: enrichedTx.reverse(),
+    filteredHistory,
+    inventory,
+    currentTotalCost,
+    totalUnrealizedPL,
+    totalRealizedPL,
+    todayRealizedPL: 0,
+    totalSellCostBasis,
+    rangeStats
+  };
+}
+
+function formatCurrency(num) {
+  return Math.round(num).toLocaleString('zh-TW');
+}
+
+function getPLClass(val) {
+  if (val > 0) return 'profit';
+  if (val < 0) return 'loss';
+  return 'text-zinc-400';
+}
+
+function getCardPLClass(val) {
+  if (val > 0) return 'profit';
+  if (val < 0) return 'loss';
+  return 'text-zinc-400';
+}
+
+function renderAll() {
+  const {
+    enrichedTx, filteredHistory, inventory, currentTotalCost, totalUnrealizedPL,
+    totalRealizedPL, totalSellCostBasis,
+    rangeStats
+  } = calculatePortfolio();
+
+  const unrealizedEl = document.getElementById('totalUnrealizedPL');
+  unrealizedEl.textContent = `${totalUnrealizedPL > 0 ? '+' : ''}$${formatCurrency(totalUnrealizedPL)}`;
+  unrealizedEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalUnrealizedPL)}`;
+
+  const plEl = document.getElementById('totalRealizedPL');
+  plEl.textContent = `${totalRealizedPL > 0 ? '+' : ''}$${formatCurrency(totalRealizedPL)}`;
+  plEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalRealizedPL)}`;
+
+  const rate = totalSellCostBasis > 0 ? (totalRealizedPL / totalSellCostBasis) * 100 : 0;
+  const rateEl = document.getElementById('totalReturnRate');
+  rateEl.textContent = `(${rate > 0 ? '+' : ''}${rate.toFixed(2)}%)`;
+  rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
+
+  const totalDividendAmount = dividends.reduce((sum, d) => sum + d.totalDividend, 0);
+  const dividendCardEl = document.getElementById('totalDividendCard');
+  dividendCardEl.textContent = `$${formatCurrency(totalDividendAmount)}`;
+
+  const holdingCostCardEl = document.getElementById('totalHoldingCostCard');
+  holdingCostCardEl.textContent = `$${formatCurrency(currentTotalCost)}`;
+
+  const divStartDate = document.getElementById('divStartDate').value;
+  const divEndDate = document.getElementById('divEndDate').value;
+  const divSearchInput = document.getElementById('filterDivSymbol');
+  const divFilter = divSearchInput ? divSearchInput.value.trim().toLowerCase() : '';
+
+  const filteredDividends = dividends.filter(d => {
+    const matchesDate = (!divStartDate || d.date >= divStartDate) && (!divEndDate || d.date <= divEndDate);
+    const matchesSearch = !divFilter || d.symbol.toLowerCase().includes(divFilter) || (d.displaySymbol || '').toLowerCase().includes(divFilter);
+    return matchesDate && matchesSearch;
+  });
+
+  const dividendBody = document.getElementById('dividendBody');
+  if (filteredDividends.length === 0) {
+    dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
+  } else {
+    const sortedDivs = [...filteredDividends].sort((a, b) => b.date.localeCompare(a.date));
+    dividendBody.innerHTML = sortedDivs.map(d => `
+      <tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
+        <td class="py-3.5 px-3 text-zinc-400 text-xs font-semibold">${d.date}</td>
+        <td class="py-3.5 px-3 text-blue-400 font-bold">${d.displaySymbol || d.symbol}</td>
+        <td class="py-3.5 px-3 text-right text-red-400">${d.perShare.toFixed(3)}</td>
+        <td class="py-3.5 px-3 text-right text-zinc-400">${d.shares.toLocaleString()}</td>
+        <td class="py-3.5 px-3 text-right font-bold text-blue-400">$${formatCurrency(d.totalDividend)}</td>
+        <td class="py-3.5 px-3 text-center">
+          <button onclick="deleteDividend('${d.id}')" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-bold px-3 py-1 rounded-lg text-xs transition">刪除</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  const periodBody = document.getElementById('periodStatsBody');
+  const periodKeys = Object.keys(rangeStats).sort((a, b) => b.localeCompare(a));
+
+  if (periodKeys.length === 0) {
+    periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">尚無已實現損益資料</td></tr>';
+  } else {
+    periodBody.innerHTML = periodKeys.map(key => {
+      const stat = rangeStats[key];
+      const plSign = stat.pl > 0 ? '+' : '';
+      const returnRate = stat.costBasis > 0 ? (stat.pl / stat.costBasis) * 100 : 0;
+      const rateSign = returnRate > 0 ? '+' : '';
+      return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0 font-medium">
+        <td class="py-4 px-3 text-zinc-200 font-extrabold">${key}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">${stat.count}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">$${formatCurrency(stat.sellAmount)}</td>
+        <td class="py-4 px-3 text-right ${getPLClass(stat.pl)}">${plSign}$${formatCurrency(stat.pl)}</td>
+        <td class="py-4 px-3 text-right font-bold ${getPLClass(returnRate)}">${rateSign}${returnRate.toFixed(2)}%</td>
+      </tr>`;
+    }).join('');
+  }
+
+  const holdingsBody = document.getElementById('holdingsBody');
+  const activeHoldings = Object.entries(inventory).filter(([_, data]) => data.shares > 0);
+  if (activeHoldings.length === 0) {
+    holdingsBody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-zinc-400 font-medium">尚無持股或交易紀錄</td></tr>';
+  } else {
+    holdingsBody.innerHTML = activeHoldings.map(([normKey, data]) => {
+      const avg = data.totalCost / data.shares;
+      const mktPrice = marketPrices[normKey] !== undefined ? marketPrices[normKey] : '';
+      const uPL = data.unrealizedPL || 0;
+      const uPLSign = uPL > 0 ? '+' : '';
+      const uPLDisplay = mktPrice !== '' ? `${uPLSign}$${formatCurrency(uPL)}` : '$0';
+      const nameDisplay = formatStockNameDisplay(data.displayName || normKey, uPL);
+      return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
+        <td class="py-3.5 px-3 sticky left-0 z-10 bg-zinc-800/80">
+          ${nameDisplay}
+        </td>
+        <td class="py-4 px-3 text-right">
+          <input type="number" step="0.01" value="${mktPrice}" placeholder="市價" onchange="updateMarketPrice('${normKey}', this.value)" class="w-20 text-right border border-zinc-600 bg-zinc-900 text-zinc-400 placeholder-zinc-400 rounded-xl px-2 py-1 font-semibold focus:ring-2 focus:ring-zinc-400 outline-none transition" style="max-width: 90px;">
+        </td>
+        <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
+          ${marketChanges[normKey]?.change !== null && marketChanges[normKey]?.change !== undefined ? formatDirectChange(marketChanges[normKey].change) : '--'}
+        </td>
+        <td class="py-4 px-3 text-right font-bold ${marketChanges[normKey]?.change > 0 ? 'profit' : marketChanges[normKey]?.change < 0 ? 'loss' : 'text-zinc-400'}">
+          ${marketChanges[normKey]?.changePct !== null && marketChanges[normKey]?.changePct !== undefined ? formatDirectChangePct(marketChanges[normKey].changePct) : '--'}
+        </td>
+        <td class="py-4 px-3 text-right font-bold ${getPLClass(uPL)}">${uPLDisplay}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">${data.shares.toLocaleString()}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">${avg.toFixed(2)}</td>
+        <td class="py-4 px-3 text-right text-zinc-400 font-bold">$${formatCurrency(data.totalCost)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  const historyBody = document.getElementById('historyBody');
+  if (filteredHistory.length === 0) {
+    historyBody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>';
+  } else {
+    historyBody.innerHTML = filteredHistory.map(tx => {
+      const isBuy = tx.type === 'BUY';
+      const dirClass = isBuy ? 'bg-red-950/80 text-red-400 border border-red-800/70' : 'bg-green-950/80 text-green-400 border border-green-800/70';
+      const plDisplay = tx.realizedPL !== null
+        ? `<span class="${getPLClass(tx.realizedPL)}">${tx.realizedPL > 0 ? '+' : ''}${formatCurrency(tx.realizedPL)}</span>`
+        : '<span class="text-zinc-400">-</span>';
+      return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0">
+        <td class="py-4 px-3 text-zinc-400 text-xs font-semibold">${tx.date}</td>
+        <td class="py-4 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${dirClass}">${isBuy ? '買進' : '賣出'}</span></td>
+        <td class="py-4 px-3 font-extrabold text-zinc-400">${tx.displayLabel}</td>
+        <td class="py-4 px-3 text-right font-semibold text-zinc-200">${tx.price}</td>
+        <td class="py-4 px-3 text-right font-semibold text-zinc-200">${tx.shares.toLocaleString()}</td>
+        <td class="py-4 px-3 text-right text-zinc-400">${tx.fee.toLocaleString()}</td>
+        <td class="py-4 px-3 text-right font-black text-base">${plDisplay}</td>
+        <td class="py-4 px-3 text-zinc-400 text-xs truncate max-w-[120px]">${tx.note || '<span class="text-zinc-600">-</span>'}</td>
+        <td class="py-4 px-3 text-center">
+          <button onclick="deleteTransaction('${tx.id}')" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-bold px-3 py-1 rounded-lg text-xs transition">刪除</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+}
+
+function exportCSV() {
+  const { filteredHistory } = calculatePortfolio();
+  if (filteredHistory.length === 0) {
+    alert('目前沒有篩選出的交易紀錄可匯出！');
+    return;
+  }
+  const headers = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
+  const rows = filteredHistory.map(t => [
+    t.date,
+    t.type === 'BUY' ? '買進' : '賣出',
+    `"${t.displayLabel.replace(/"/g, '""')}"`,
+    t.price,
+    t.shares,
+    t.fee,
+    t.realizedPL !== null ? Math.round(t.realizedPL) : '',
+    `"${(t.note || '').replace(/"/g, '""')}"`
+  ]);
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `股票交易紀錄_${localToday}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseNum(val) {
+  if (val === undefined || val === null || val === '') return NaN;
+  if (typeof val === 'number') return val;
+  let str = String(val).trim();
+  let isNegative = false;
+  if (/^\(.*\)$/.test(str)) {
+    isNegative = true;
+    str = str.slice(1, -1);
+  }
+  const cleaned = str.replace(/[,\s元股%]/g, '');
+  const num = parseFloat(cleaned);
+  if (isNaN(num)) return NaN;
+  return isNegative ? -Math.abs(num) : num;
+}
+
+function parseDateStr(rawDate) {
+  if (!rawDate && rawDate !== 0) return '';
+  if (typeof rawDate === 'number') {
+    const numStr = String(Math.floor(rawDate));
+    if (/^\d{7}$/.test(numStr)) {
+      const y = parseInt(numStr.slice(0, 3), 10) + 1911;
+      return `${y}-${numStr.slice(3, 5)}-${numStr.slice(5, 7)}`;
+    }
+    if (/^\d{8}$/.test(numStr)) {
+      return `${numStr.slice(0, 4)}-${numStr.slice(4, 6)}-${numStr.slice(6, 8)}`;
+    }
+    const parsed = XLSX.SSF.parse_date_code(rawDate);
+    if (parsed && parsed.y > 0) {
+      return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+    }
+  }
+  let str = String(rawDate).trim().replace(/[/.]/g, '-');
+  if (!str || str.includes('#')) return '';
+  const roc7Match = str.match(/^(\d{3})(\d{2})(\d{2})$/);
+  if (roc7Match) {
+    const y = parseInt(roc7Match[1], 10) + 1911;
+    return `${y}-${roc7Match[2]}-${roc7Match[3]}`;
+  }
+  const rocMatch = str.match(/^(\d{2,3})-(\d{1,2})-(\d{1,2})/);
+  if (rocMatch && parseInt(rocMatch[1], 10) < 1911) {
+    const y = parseInt(roc7Match[1], 10) + 1911;
+    return `${y}-${roc7Match[2].padStart(2, '0')}-${roc7Match[3].padStart(2, '0')}`;
+  }
+  const compactMatch = str.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compactMatch) {
+    return `${compactMatch[1]}-${compactMatch[2]}-${compactMatch[3]}`;
+  }
+  const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function importFile(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const isCSV = file.name.toLowerCase().endsWith('.csv');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const buffer = e.target.result;
+      let workbook;
+      if (isCSV) {
+        let text = '';
+        try {
+          const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+          text = utf8Decoder.decode(buffer);
+        } catch (_) {
+          const big5Decoder = new TextDecoder('big5');
+          text = big5Decoder.decode(buffer);
+        }
+        workbook = XLSX.read(text, { type: 'string' });
+      } else {
+        const data = new Uint8Array(buffer);
+        workbook = XLSX.read(data, { type: 'array' });
+      }
+
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+      if (!rawRows || rawRows.length === 0) {
+        alert('檔案內容為空！');
+        return;
+      }
+
+      let headerRowIdx = -1;
+      for (let i = 0; i < Math.min(20, rawRows.length); i++) {
+        const rowStr = rawRows[i].join('|');
+        if (rowStr.includes('股') || rowStr.includes('日期') || rowStr.includes('單價') || rowStr.includes('成本') || rowStr.includes('Symbol')) {
+          headerRowIdx = i;
+          break;
+        }
+      }
+      if (headerRowIdx === -1) headerRowIdx = 0;
+
+      const headers = rawRows[headerRowIdx].map(h => String(h).trim());
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+      const idxDate = findCol(['成交日期', '交易日期', '日期', 'Date']);
+      const idxDir = findCol(['買賣別', '交易別', '買賣', '方向', '類別', 'Type']);
+      const idxCode = findCol(['股票代號', '證券代號', '代號', 'Symbol']);
+      const idxName = findCol(['股票名稱', '證券名稱', '商品名稱', '股名', '股票', 'Name']);
+      const idxPrice = findCol(['成交單價', '成交價', '單價', '價格', 'Price', '成交均價']);
+      const idxShares = findCol(['成交股數', '庫存股數', '股數', '數量', 'Shares', 'Qty']);
+      const idxCost = findCol(['持有成本', '總成本', '成本', '成交金額']);
+      const idxFee = findCol(['手續費', 'Fee']);
+      const idxTax = findCol(['證交稅', '交易稅', '稅', 'Tax']);
+      const idxTotalFee = findCol(['手續費+交易稅', '總費用', '費用']);
+      const idxPL = findCol(['已實現損益', '損益', '獲利', 'P/L']);
+      const idxNote = findCol(['備註', '說明', 'Note']);
+      const idxMarketPrice = findCol(['目前市價', '市價', '現價', '收盤價', 'MarketPrice']);
+
+      let importedCount = 0;
+      let skippedInvalidDateCount = 0;
+
+      for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+        const row = rawRows[r];
+        if (!row || row.every(cell => String(cell).trim() === '')) continue;
+        const firstCells = row.slice(0, 4).join('');
+        if (firstCells.includes('合計') || firstCells.includes('小計') || firstCells.includes('總計')) continue;
+
+        const is16Col = row.length >= 16 && idxDate === -1 && idxDir === -1;
+        const rawDate = idxDate !== -1 ? row[idxDate] : (is16Col ? row[0] : '');
+        const rawDir = String(idxDir !== -1 ? row[idxDir] : (is16Col ? row[2] : '')).trim();
+
+        let rawSymbol = '';
+        if (idxCode !== -1 && idxName !== -1 && idxCode !== idxName) {
+          const c = String(row[idxCode] || '').trim();
+          const n = String(row[idxName] || '').trim();
+          rawSymbol = (c && n && !n.includes(c)) ? `${n}(${c})` : (n || c);
+        } else if (idxName !== -1) {
+          rawSymbol = String(row[idxName] || '').trim();
+        } else if (idxCode !== -1) {
+          rawSymbol = String(row[idxCode] || '').trim();
+        } else if (is16Col) {
+          const c = String(row[3] || '').trim();
+          const n = String(row[4] || '').trim();
+          rawSymbol = (c && n) ? `${n}(${c})` : (n || c);
+        } else {
+          rawSymbol = String(row[0] || '').trim();
+        }
+
+        const shares = Math.abs(parseNum(idxShares !== -1 ? row[idxShares] : (is16Col ? row[5] : row[3])));
+        let price = parseNum(idxPrice !== -1 ? row[idxPrice] : (is16Col ? row[6] : NaN));
+        const totalCostVal = idxCost !== -1 ? parseNum(row[idxCost]) : (is16Col ? parseNum(row[7]) : NaN);
+
+        let fee = 0;
+        if (idxTotalFee !== -1) {
+          fee = parseNum(row[idxTotalFee]) || 0;
+        } else {
+          const f = idxFee !== -1 ? (parseNum(row[idxFee]) || 0) : (is16Col ? (parseNum(row[8]) || 0) : 0);
+          const t = idxTax !== -1 ? (parseNum(row[idxTax]) || 0) : (is16Col ? (parseNum(row[9]) || 0) : 0);
+          fee = f + t;
+        }
+
+        if ((isNaN(price) || price <= 0) && !isNaN(totalCostVal) && totalCostVal > 0 && !isNaN(shares) && shares > 0) {
+          price = Math.max(0.01, (totalCostVal - fee) / shares);
+        }
+
+        const importedPL = idxPL !== -1 ? parseNum(row[idxPL]) : (is16Col ? parseNum(row[12]) : NaN);
+        const note = String(idxNote !== -1 ? (row[idxNote] || '') : (is16Col ? (row[15] || '') : '')).trim();
+        const mktPriceVal = idxMarketPrice !== -1 ? parseNum(row[idxMarketPrice]) : NaN;
+        const normKey = normalizeSymbol(rawSymbol);
+
+        if (normKey && !isNaN(mktPriceVal) && mktPriceVal > 0) {
+          marketPrices[normKey] = mktPriceVal;
+        }
+
+        const formattedDate = parseDateStr(rawDate);
+        if (!formattedDate) {
+          if (rawSymbol && !isNaN(shares) && shares > 0) {
+            skippedInvalidDateCount++;
+          }
+          continue;
+        }
+
+        let type = '';
+        if (rawDir.includes('買') || rawDir.includes('進') || rawDir.toUpperCase() === 'BUY' || rawDir.toUpperCase() === 'B') {
+          type = 'BUY';
+        } else if (rawDir.includes('賣') || rawDir.includes('出') || rawDir.toUpperCase() === 'SELL' || rawDir.toUpperCase() === 'S') {
+          type = 'SELL';
+        } else if (!isNaN(shares) && shares > 0 && !isNaN(price) && price > 0) {
+          type = 'BUY';
+        }
+
+        if (formattedDate && type && normKey && !isNaN(price) && price > 0 && !isNaN(shares) && shares > 0) {
+          transactions.push({
+            id: Date.now().toString() + Math.random().toString(36).substring(2, 8),
+            date: formattedDate,
+            type,
+            symbol: normKey,
+            displaySymbol: rawSymbol,
+            price: Number(price.toFixed(4)),
+            shares,
+            fee,
+            importedPL: !isNaN(importedPL) ? importedPL : null,
+            note: note || (!rawDir ? '庫存/成本匯入' : '')
+          });
+          importedCount++;
+        }
+      }
+
+      if (importedCount > 0) {
+        saveTransactions();
+        saveMarketPrices();
+        renderAll();
+        let msg = `成功匯入 ${importedCount} 筆資料！`;
+        if (skippedInvalidDateCount > 0) {
+          msg += `\n（已略過 ${skippedInvalidDateCount} 筆無有效日期的資料）`;
+        }
+        alert(msg);
+      } else {
+        alert('找不到符合格式的交易或庫存資料！');
+      }
+    } catch (err) {
+      alert('檔案解析失敗：' + err.message);
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+renderAll();
+initAutoUpdate();
+function updateTxTypeColor(selectEl) {
+  if (selectEl.value === 'BUY') {
+    selectEl.className = 'border border-zinc-600 rounded-2xl p-3 bg-zinc-900 font-bold text-red-400 focus:ring-2 focus:ring-zinc-400 outline-none transition';
+  } else {
+    selectEl.className = 'border border-zinc-600 rounded-2xl p-3 bg-zinc-900 font-bold text-green-400 focus:ring-2 focus:ring-zinc-400 outline-none transition';
+  }
+}
+updateTxTypeColor(document.getElementById('txType'));
+</script>
+</body>
+</html>
