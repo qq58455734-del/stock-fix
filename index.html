@@ -358,13 +358,13 @@ async function fetchMarketData() {
       if (changeEl && change !== null) {
         const sign = change > 0 ? '+' : '';
         changeEl.textContent = `${sign}${change.toFixed(2)}`;
-        changeEl.className = `text-lg ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+        changeEl.className = `text-sm ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-zinc-400'}`;
       }
 
       if (changePctEl && changePct !== null) {
         const sign = changePct > 0 ? '+' : '';
         changePctEl.textContent = `(${sign}${changePct.toFixed(2)}%)`;
-        changePctEl.className = `text-lg ${changePct > 0 ? 'text-red-400' : changePct < 0 ? 'text-green-400' : 'text-zinc-400'}`;
+        changePctEl.className = `text-sm ${changePct > 0 ? 'text-red-400' : changePct < 0 ? 'text-green-400' : 'text-zinc-400'}`;
       }
     }
   } catch (error) {
