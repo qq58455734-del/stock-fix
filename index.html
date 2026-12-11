@@ -952,7 +952,7 @@ rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
 
   if (!hasHistoryFilter || filteredHistory.length === 0) {
     if (!hasHistoryFilter) {
-      '<tr><td colspan="9" class="py-6 text-zinc-400 font-medium"><span style="position:sticky;left:0;display:block;width:calc(100vw - 72px);text-align:center;">提示 : 匯入csv(含)股票名稱及代號 ｜匯出報表共三項紀錄</span></td></tr>';
+      historyBody.innerHTML ='<tr><td colspan="9" class="py-6 text-zinc-400 font-medium"><span style="position:sticky;left:0;display:block;width:calc(100vw - 72px);text-align:center;">提示 : 匯入csv(含)股票名稱及代號 ｜匯出報表共三項紀錄</span></td></tr>';
     } else {
       historyBody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">無符合的交易紀錄</td></tr>';
     }
