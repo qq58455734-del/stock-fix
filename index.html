@@ -829,14 +829,19 @@ function renderAll() {
   unrealizedEl.textContent = `${totalUnrealizedPL > 0 ? '+' : ''}$${formatCurrency(totalUnrealizedPL)}`;
   unrealizedEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalUnrealizedPL)}`;
 
-  const plEl = document.getElementById('totalRealizedPL');
-  plEl.textContent = `${totalRealizedPL > 0 ? '+' : ''}$${formatCurrency(totalRealizedPL)}`;
-  plEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalRealizedPL)}`;
+const hasSearch = Boolean(document.getElementById('statStartDate')?.value || document.getElementById('statEndDate')?.value || document.getElementById('filterStatsSymbol')?.value?.trim());
+const searchedPL = hasSearch ? Object.values(rangeStats).reduce((sum, stat) => sum + (stat.pl || 0), 0) : 0;
+const searchedCostBasis = hasSearch ? Object.values(rangeStats).reduce((sum, stat) => sum + (stat.costBasis || 0), 0) : 0;
 
-  const rate = totalSellCostBasis > 0 ? (totalRealizedPL / totalSellCostBasis) * 100 : 0;
-  const rateEl = document.getElementById('totalReturnRate');
-  rateEl.textContent = `(${rate > 0 ? '+' : ''}${rate.toFixed(2)}%)`;
-  rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
+const plEl = document.getElementById('totalRealizedPL');
+plEl.textContent = `${searchedPL > 0 ? '+' : ''}$${formatCurrency(searchedPL)}`;
+plEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(searchedPL)}`;
+
+const rate = searchedCostBasis > 0 ? (searchedPL / searchedCostBasis) * 100 : 0;
+const rateEl = document.getElementById('totalReturnRate');
+rateEl.textContent = `(${rate > 0 ? '+' : ''}${rate.toFixed(2)}%)`;
+rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
+
 
   const totalDividendAmount = dividends.reduce((sum, d) => sum + d.totalDividend, 0);
   const dividendCardEl = document.getElementById('totalDividendCard');
