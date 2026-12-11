@@ -470,6 +470,7 @@ function toggleAutoUpdate() {
   if (isChecked) {
     autoUpdateTimer = setInterval(() => {
       fetchAllStockPrices(true);
+      fetchMarketData();
     }, 60000);
   }
 }
