@@ -862,7 +862,7 @@ rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
   const dividendBody = document.getElementById('dividendBody');
   if (!hasDivFilter || filteredDividends.length === 0) {
     if (!hasDivFilter) {
-      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜速查輸入代號</td></tr>';
+      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜輸入代號速查</td></tr>';
     } else {
       dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
     }
@@ -892,7 +892,7 @@ rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
 
   if (!hasStatFilter || periodKeys.length === 0) {
     if (!hasStatFilter) {
-      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜速查輸入代號</td></tr>';
+      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜輸入代號速查</td></tr>';
     } else {
       periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">無已實現損益資料</td></tr>';
     }
