@@ -263,7 +263,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </tr>
 </thead>
 <tbody id="historyBody" class="divide-y divide-zinc-700/60 text-zinc-200">
-<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">請選擇日期區間查詢歷史交易</td></tr>
+<tr><td colspan="9" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢歷史交易</td></tr>
 </tbody>
 </table>
 </div>
@@ -862,7 +862,7 @@ dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmo
   const dividendBody = document.getElementById('dividendBody');
   if (!hasDivFilter || filteredDividends.length === 0) {
     if (!hasDivFilter) {
-      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜輸入代號速查</td></tr>';
+      dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">｜日期區間查詢｜輸入代號速查</td></tr>';
     } else {
       dividendBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無符合條件的配息紀錄</td></tr>';
     }
