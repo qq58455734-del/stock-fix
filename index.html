@@ -428,9 +428,9 @@ function formatStockNameDisplay(rawSymbol, isProfit) {
   if (match) {
     const namePart = match[1].trim();
     const codePart = match[2].trim();
-    return `<div class="leading-none font-bold ${colorClass}">${namePart}</div><div class="text-xs text-zinc-400 font-normal mt-1">(${codePart})</div>`;
+    return `<div class="text-base leading-tight whitespace-normal break-all max-w-[5rem] font-bold ${colorClass}">${namePart}</div><div class="text-xs text-zinc-400 font-normal mt-1">(${codePart})</div>`;
   }
-  return `<div class="leading-none font-bold ${colorClass}">${str}</div>`;
+  return `<div class="text-base leading-tight whitespace-normal break-all max-w-[5rem] font-bold ${colorClass}">${str}</div>`;
 }
 
 function saveTransactions() {
