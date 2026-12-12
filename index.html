@@ -1313,8 +1313,7 @@ updateTxTypeColor(document.getElementById('txType'));
 </div>
 <script>
   const NOTICES = [
-    { version: '2026-12-12-v4', date: '2026-12-12', title: '更新版本', text: '字體變大(目前持股)及名稱改為二行。' },
-    { version: '2026-12-12-v3', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。螢幕左上角新增通知訊息鈴鐺 ，點進去可以查看全部通知公告。' },
+    { version: '2026-12-12-v5', date: '2026-12-12', title: '更新版本', text: '所有區間日期查詢起始為1號;迄為當日。' },
   ];
   const latestNotice = NOTICES[0];
   let hasNewNoticeWhileUsing = false;
@@ -1370,6 +1369,26 @@ updateTxTypeColor(document.getElementById('txType'));
     } catch (e) {}
   }
   setInterval(checkNewNotice, 60000);
+</script>
+<script>
+  function setRangeOnClick(startId, endId) {
+    const startEl = document.getElementById(startId);
+    const endEl = document.getElementById(endId);
+    if (!startEl || !endEl) return;
+    startEl.addEventListener('click', () => {
+      const now = new Date();
+      if (!startEl.value) {
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        startEl.value = first.toLocaleDateString('en-CA');
+      }
+      if (!endEl.value) {
+        endEl.value = now.toLocaleDateString('en-CA');
+      }
+      renderAll();
+    });
+  }
+  setRangeOnClick('statStartDate', 'statEndDate');
+  setRangeOnClick('divStartDate', 'divEndDate');
 </script>
 </body>
 </html>
