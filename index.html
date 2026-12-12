@@ -1294,25 +1294,53 @@ function updateTxTypeColor(selectEl) {
 }
 updateTxTypeColor(document.getElementById('txType'));
 </script>
+<button onclick="openNoticeHistory()" class="fixed bottom-20 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg border border-zinc-700/80" aria-label="通知紀錄">
+  <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+</button>
 <div id="updateNotice" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 px-4">
   <div class="w-full max-w-sm rounded-3xl bg-zinc-800 p-5 shadow-lg border border-zinc-700/80">
-    <div class="text-lg font-extrabold text-white mb-2">有新版本</div>
-    <p class="text-sm text-zinc-300 mb-4">配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。</p>
+    <div id="updateNoticeTitle" class="text-lg font-extrabold text-white mb-2">有新版本</div>
+    <p id="updateNoticeText" class="text-sm text-zinc-300 mb-4"></p>
     <button onclick="closeUpdateNotice()" class="w-full rounded-full bg-blue-600 py-2.5 text-sm font-bold text-white">知道了</button>
   </div>
 </div>
+<div id="noticeHistory" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 px-4">
+  <div class="w-full max-w-sm max-h-[80vh] overflow-y-auto rounded-3xl bg-zinc-800 p-5 shadow-lg border border-zinc-700/80">
+    <div class="text-lg font-extrabold text-white mb-3">通知紀錄</div>
+    <div id="noticeHistoryList"></div>
+    <button onclick="closeNoticeHistory()" class="mt-4 w-full rounded-full bg-blue-600 py-2.5 text-sm font-bold text-white">關閉</button>
+  </div>
+</div>
 <script>
-  const APP_VERSION = '2026-12-12-1';
-  if (localStorage.getItem('APP_VERSION_SEEN') !== APP_VERSION) {
+  const NOTICES = [
+    { version: '2026-12-12-2', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。右下角新增通知訊息醒鈴鐺 ，點進去可以看到全部通知公告。' },
+  ];
+  const latestNotice = NOTICES[0];
+  if (latestNotice && localStorage.getItem('APP_VERSION_SEEN') !== latestNotice.version) {
+    document.getElementById('updateNoticeTitle').textContent = latestNotice.title;
+    document.getElementById('updateNoticeText').textContent = latestNotice.text;
     const noticeEl = document.getElementById('updateNotice');
     noticeEl.classList.remove('hidden');
     noticeEl.classList.add('flex');
   }
   function closeUpdateNotice() {
-    localStorage.setItem('APP_VERSION_SEEN', APP_VERSION);
+    localStorage.setItem('APP_VERSION_SEEN', latestNotice.version);
     const noticeEl = document.getElementById('updateNotice');
     noticeEl.classList.add('hidden');
     noticeEl.classList.remove('flex');
+  }
+  function openNoticeHistory() {
+    document.getElementById('noticeHistoryList').innerHTML = NOTICES.map(n =>
+      `<div class="border-b border-zinc-700/60 py-3"><div class="text-xs text-zinc-500">${n.date}</div><div class="text-sm font-bold text-white">${n.title}</div><p class="text-sm text-zinc-300">${n.text}</p></div>`
+    ).join('');
+    const historyEl = document.getElementById('noticeHistory');
+    historyEl.classList.remove('hidden');
+    historyEl.classList.add('flex');
+  }
+  function closeNoticeHistory() {
+    const historyEl = document.getElementById('noticeHistory');
+    historyEl.classList.add('hidden');
+    historyEl.classList.remove('flex');
   }
 </script>
 </body>
