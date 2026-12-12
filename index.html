@@ -1313,8 +1313,8 @@ updateTxTypeColor(document.getElementById('txType'));
 </div>
 <script>
   const NOTICES = [
-    { version: '2026-12-12-4', date: '2026-12-12', title: '更新版本', text: '加大字體(目前持股)及名稱改為二行。' },
-    { version: '2026-12-12-3', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。螢幕左上角新增通知訊息鈴鐺 ，點進去可以查看全部通知公告。' },
+    { version: '2026-12-12-v4', date: '2026-12-12', title: '更新版本', text: '字體變大(目前持股)及名稱改為二行。' },
+    { version: '2026-12-12-v3', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。螢幕左上角新增通知訊息鈴鐺 ，點進去可以查看全部通知公告。' },
   ];
   const latestNotice = NOTICES[0];
   let hasNewNoticeWhileUsing = false;
@@ -1347,7 +1347,7 @@ updateTxTypeColor(document.getElementById('txType'));
     localStorage.setItem('APP_VERSION_SEEN', latestNotice.version);
     hideNoticeDot();
     document.getElementById('noticeHistoryList').innerHTML = NOTICES.map(n =>
-      `<div class="border-b border-zinc-700/60 py-3"><div class="text-xs text-zinc-500">${n.date}</div><div class="text-sm font-bold text-white">${n.title}</div><p class="text-sm text-zinc-300">${n.text}</p></div>`
+      `<div class="border-b border-zinc-700/60 py-3"><div class="text-xs text-zinc-500">${n.date} (${n.version})</div><div class="text-sm font-bold text-white">${n.title}</div><p class="text-sm text-zinc-300">${n.text}</p></div>`
     ).join('');
     const historyEl = document.getElementById('noticeHistory');
     historyEl.classList.remove('hidden');
