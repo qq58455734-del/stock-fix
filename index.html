@@ -1294,7 +1294,7 @@ function updateTxTypeColor(selectEl) {
 }
 updateTxTypeColor(document.getElementById('txType'));
 </script>
-<button onclick="openNoticeHistory()" class="fixed bottom-20 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg border border-zinc-700/80" aria-label="通知紀錄">
+<button onclick="openNoticeHistory()" class="fixed top-3 left-3 z-50 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-800 text-white shadow-lg border border-zinc-700/80" aria-label="通知紀錄">
   <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
 </button>
 <div id="updateNotice" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 px-4">
@@ -1313,7 +1313,7 @@ updateTxTypeColor(document.getElementById('txType'));
 </div>
 <script>
   const NOTICES = [
-    { version: '2026-12-12-2', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。右下角新增通知訊息醒鈴鐺 ，點進去可以看到全部通知公告。' },
+    { version: '2026-12-12-3', date: '2026-12-12', title: '有新版本', text: '配息總額改成搜尋才顯示合計，有數字時變紅色，平常顯示 $0。螢幕左上角新增通知訊息鈴鐺 ，點進去可以查看全部通知公告。' },
   ];
   const latestNotice = NOTICES[0];
   if (latestNotice && localStorage.getItem('APP_VERSION_SEEN') !== latestNotice.version) {
