@@ -857,6 +857,7 @@ rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
   const searchedDividendAmount = filteredDividends.reduce((sum, d) => sum + d.totalDividend, 0);
 const dividendCardEl = document.getElementById('totalDividendCard');
 dividendCardEl.textContent = `$${formatCurrency(searchedDividendAmount)}`;
+dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmount > 0 ? 'text-red-400' : 'text-zinc-400'}`;
 
   const dividendBody = document.getElementById('dividendBody');
   if (!hasDivFilter || filteredDividends.length === 0) {
