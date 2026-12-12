@@ -840,10 +840,6 @@ rateEl.textContent = `(${rate > 0 ? '+' : ''}${rate.toFixed(2)}%)`;
 rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
 
 
-  const totalDividendAmount = dividends.reduce((sum, d) => sum + d.totalDividend, 0);
-  const dividendCardEl = document.getElementById('totalDividendCard');
-  dividendCardEl.textContent = `$${formatCurrency(totalDividendAmount)}`;
-
   const holdingCostCardEl = document.getElementById('totalHoldingCostCard');
   holdingCostCardEl.textContent = `$${formatCurrency(currentTotalCost)}`;
 
@@ -858,6 +854,9 @@ rateEl.className = `text-sm font-bold ${getCardPLClass(rate)}`;
     const matchesSearch = !divFilter || d.symbol.toLowerCase().includes(divFilter) || (d.displaySymbol || '').toLowerCase().includes(divFilter);
     return matchesDate && matchesSearch;
   }) : [];
+  const searchedDividendAmount = filteredDividends.reduce((sum, d) => sum + d.totalDividend, 0);
+const dividendCardEl = document.getElementById('totalDividendCard');
+dividendCardEl.textContent = `$${formatCurrency(searchedDividendAmount)}`;
 
   const dividendBody = document.getElementById('dividendBody');
   if (!hasDivFilter || filteredDividends.length === 0) {
