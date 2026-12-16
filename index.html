@@ -216,6 +216,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <thead>
 <tr class="border-b border-zinc-700 text-xs font-bold text-zinc-400 uppercase tracking-wider">
 <th style="white-space:nowrap" class="py-3 px-3">日期</th>
+<th style="white-space:nowrap" class="py-3 px-3">股票</th>
 <th class="py-3 px-3 text-right">交易<br>筆數</th>
 <th class="py-3 px-3 text-right">成交<br>金額</th>
 <th class="py-3 px-3 text-right">實現<br>損益</th>
@@ -762,17 +763,17 @@ function calculatePortfolio() {
       const matchesSearch = !statsFilter || tx.normKey.toLowerCase().includes(statsFilter) || tx.displayLabel.toLowerCase().includes(statsFilter);
 
       if (matchesDate && matchesSearch) {
-        if (!rangeStats[tx.date]) {
-          rangeStats[tx.date] = { count: 0, sellAmount: 0, costBasis: 0, pl: 0 };
+        if (!rangeStats[tx.date+'|'+tx.displayLabel]) {
+          rangeStats[tx.date + '|' + tx.displayLabel] = { date: tx.date, label: tx.displayLabel, count: 0, sellAmount: 0, costBasis: 0, pl: 0 };
         }
         const avgCost = inventory[tx.normKey] ? (inventory[tx.normKey].totalCost / Math.max(1, inventory[tx.normKey].shares)) : 0;
         const costBasis = avgCost * tx.shares;
         const fee = tx.fee || 0;
         const netAmount = (tx.price * tx.shares) - fee;
-        rangeStats[tx.date].count += 1;
-        rangeStats[tx.date].sellAmount += netAmount;
-        rangeStats[tx.date].costBasis += (costBasis > 0 ? costBasis : netAmount);
-        rangeStats[tx.date].pl += tx.realizedPL;
+        rangeStats[tx.date+'|'+tx.displayLabel].count += 1;
+        rangeStats[tx.date+'|'+tx.displayLabel].sellAmount += netAmount;
+        rangeStats[tx.date+'|'+tx.displayLabel].costBasis += (costBasis > 0 ? costBasis : netAmount);
+        rangeStats[tx.date+'|'+tx.displayLabel].pl += tx.realizedPL;
       }
     });
   }
@@ -887,14 +888,14 @@ dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmo
   const symbolFilter = document.getElementById('filterStatsSymbol')?.value.trim();
   const hasStatFilter = Boolean(startDateFilter || endDateFilter || symbolFilter);
 
-  const periodBody = document.getElementById('periodStatsBody');
+  const periodBody = document.getElementById('rangeStats[tx.date+'|'+tx.displayLabel]');
   const periodKeys = Object.keys(rangeStats).sort((a, b) => b.localeCompare(a));
 
   if (!hasStatFilter || periodKeys.length === 0) {
     if (!hasStatFilter) {
-      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜輸入代號速查</td></tr>';
+      periodBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">日期區間查詢｜輸入代號速查</td></tr>';
     } else {
-      periodBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-zinc-400 font-medium">無已實現損益資料</td></tr>';
+      periodBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-zinc-400 font-medium">無已實現損益資料</td></tr>';
     }
   } else {
     periodBody.innerHTML = periodKeys.map(key => {
@@ -903,7 +904,8 @@ dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmo
       const returnRate = stat.costBasis > 0 ? (stat.pl / stat.costBasis) * 100 : 0;
       const rateSign = returnRate > 0 ? '+' : '';
       return `<tr class="hover:bg-zinc-700/40 transition border-b border-zinc-700/50 last:border-0 font-medium">
-        <td class="py-4 px-3 text-zinc-200 font-extrabold">${key}</td>
+        <td class="py-4 px-3 text-zinc-200 font-extrabold">${stat.date}</td>
+        <td class="py-4 px-3 text-zinc-200 font-bold">${stat.label}</td>
         <td class="py-4 px-3 text-right text-zinc-400">${stat.count}</td>
         <td class="py-4 px-3 text-right text-zinc-400">$${formatCurrency(stat.sellAmount)}</td>
         <td class="py-4 px-3 text-right ${getPLClass(stat.pl)}">${plSign}$${formatCurrency(stat.pl)}</td>
@@ -1395,10 +1397,10 @@ updateTxTypeColor(document.getElementById('txType'));
 <script>
 function exportRealizedStats() {
   const rows = document.querySelectorAll('#periodStatsBody tr');
-  const data = [['日期','交易筆數','成交金額','實現損益','報酬率']];
+  const data = [['日期','股票','交易筆數','成交金額','實現損益','報酬率']];
   rows.forEach(row => {
     const cells = row.querySelectorAll('td');
-    if (cells.length < 5) return;
+    if (cells.length < 6) return;
     data.push([...cells].map(c => c.textContent.trim().replace(/[$,]/g, '')));
   });
   if (data.length < 2) { alert('請先搜尋資料再匯出'); return; }
