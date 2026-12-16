@@ -208,6 +208,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <span class="text-zinc-500">至</span>
 <input type="date" id="statEndDate" style="color-scheme: dark;" onchange="renderAll()" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 rounded-xl px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-zinc-400 transition" title="結束日期">
 <input type="text" id="filterStatsSymbol" oninput="renderAll()" placeholder="輸入名稱或代號" class="border border-zinc-600 bg-black hover:bg-zinc-600 text-zinc-400 placeholder-zinc-400 rounded-xl px-3 py-1.5 text-sm w-44 outline-none focus:ring-2 focus:ring-zinc-400 transition">
+<button onclick="exportRealizedStats()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-sm font-bold">匯出 Excel</button>
 </div>
 </div>
 <div class="overflow-x-auto">
@@ -1390,6 +1391,27 @@ updateTxTypeColor(document.getElementById('txType'));
   setRangeOnClick('statStartDate', 'statEndDate');
   setRangeOnClick('divStartDate', 'divEndDate');
   setRangeOnClick('historyStartDate', 'historyEndDate');
+</script>
+<script>
+function exportRealizedStats() {
+  const rows = document.querySelectorAll('#periodStatsBody tr');
+  const data = [['日期','交易筆數','成交金額','實現損益','報酬率']];
+  rows.forEach(row => {
+    const cells = row.querySelectorAll('td');
+    if (cells.length < 5) return;
+    data.push([...cells].map(c => c.textContent.trim().replace(/[$,]/g, '')));
+  });
+  if (data.length < 2) { alert('請先搜尋資料再匯出'); return; }
+  const csv = '\uFEFF' + data.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  const start = document.getElementById('statStartDate').value || '全部';
+  const end = document.getElementById('statEndDate').value || '全部';
+  a.href = URL.createObjectURL(blob);
+  a.download = `累計損益_${start}_${end}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 </script>
 </body>
 </html>
