@@ -888,7 +888,7 @@ dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmo
   const symbolFilter = document.getElementById('filterStatsSymbol')?.value.trim();
   const hasStatFilter = Boolean(startDateFilter || endDateFilter || symbolFilter);
 
-  const periodBody = document.getElementById('rangeStats[tx.date+'|'+tx.displayLabel]');
+  const periodBody = document.getElementById('periodStatsBody');
   const periodKeys = Object.keys(rangeStats).sort((a, b) => b.localeCompare(a));
 
   if (!hasStatFilter || periodKeys.length === 0) {
