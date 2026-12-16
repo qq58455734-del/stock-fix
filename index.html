@@ -50,6 +50,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </span>
 </div>
 <div id="totalUnrealizedPL" class="text-base sm:text-2xl font-black text-zinc-600">$0</div>
+<div id="totalUnrealizedRate" class="text-sm font-bold text-zinc-400">(0.00%)</div>
 </div>
 
 <div onclick="document.getElementById('holdings').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
@@ -825,6 +826,10 @@ function renderAll() {
   const unrealizedEl = document.getElementById('totalUnrealizedPL');
   unrealizedEl.textContent = `${totalUnrealizedPL > 0 ? '+' : ''}$${formatCurrency(totalUnrealizedPL)}`;
   unrealizedEl.className = `text-xl sm:text-2xl font-black ${getCardPLClass(totalUnrealizedPL)}`;
+  const unrealizedRate = currentTotalCost > 0 ? (totalUnrealizedPL / currentTotalCost) * 100 : 0;
+  const unrealizedRateEl = document.getElementById('totalUnrealizedRate');
+  unrealizedRateEl.textContent = `(${unrealizedRate > 0 ? '+' : ''}${unrealizedRate.toFixed(2)}%)`;
+  unrealizedRateEl.className = `text-sm font-bold ${getCardPLClass(unrealizedRate)}`;
 
 const hasSearch = Boolean(document.getElementById('statStartDate')?.value || document.getElementById('statEndDate')?.value || document.getElementById('filterStatsSymbol')?.value?.trim());
 const searchedPL = hasSearch ? Object.values(rangeStats).reduce((sum, stat) => sum + (stat.pl || 0), 0) : 0;
