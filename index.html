@@ -987,6 +987,10 @@ dividendCardEl.className = `text-xl sm:text-2xl font-black ${searchedDividendAmo
 }
 
 function exportAllData() {
+  const exportHistory = confirm('匯出歷史交易？');
+  const exportHoldings = confirm('匯出目前持股？');
+  const exportDividends = confirm('匯出配息紀錄？');
+  if (!exportHistory && !exportHoldings && !exportDividends) return;
   const { filteredHistory, inventory } = calculatePortfolio();
 
   const historyHeaders = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
@@ -1031,9 +1035,9 @@ function exportAllData() {
   const dividendSheet = XLSX.utils.aoa_to_sheet([dividendHeaders, ...dividendRows]);
 
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, historySheet, '歷史交易');
-  XLSX.utils.book_append_sheet(wb, holdingSheet, '目前持股');
-  XLSX.utils.book_append_sheet(wb, dividendSheet, '配息紀錄');
+  if (exportHistory) XLSX.utils.book_append_sheet(wb, historySheet, '歷史交易');
+  if (exportHoldings) XLSX.utils.book_append_sheet(wb, holdingSheet, '目前持股');
+  if (exportDividends) XLSX.utils.book_append_sheet(wb, dividendSheet, '配息紀錄');
 
   XLSX.writeFile(wb, `投資資產總表_${localToday}.xlsx`);
 }
