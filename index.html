@@ -1411,8 +1411,9 @@ updateTxTypeColor(document.getElementById('txType'));
 <script>
 function exportRealizedStats() {
   const rows = document.querySelectorAll('#periodStatsBody tr');
+  const sortedRows = [...rows].reverse();
   const data = [['日期','股票','交易筆數','成交金額','實現損益','報酬率']];
-  rows.forEach(row => {
+  sortedRows.forEach(row => {
     const cells = row.querySelectorAll('td');
     if (cells.length < 6) return;
     data.push([...cells].map(c => c.textContent.trim().replace(/[$,]/g, '')));
