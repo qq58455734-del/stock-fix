@@ -27,6 +27,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <body class="px-4 pt-4 max-w-5xl mx-auto text-zinc-400">
 <script>
   const NOTICES = [
+  { version: '2026-12-17-v2', date: '2026-12-17', title: '更新通知', text: '原〈配息總額〉標籤，修改後為【配息合計】，且保留累計功能(自訂查詢)。' },
   { version: '2026-12-17-v1', date: '2026-12-17', title: '更新通知', text: '1、新增股票配息查詢「匯出」功能。2、匯出完整報表歷史交易紀錄與目前持股改為選項。' },
   { version: '2026-12-16-v1', date: '2026-12-16', title: '更新通知', text: '1、新增已實現損益查詢「匯出」功能。2、增設股票欄位。' },  
   { version: '2026-12-13-v1', date: '2026-12-13', title: '更新通知', text: '所有區間日期查詢始迄為1號至當日。' },
@@ -66,7 +67,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 </div>
 <div onclick="document.getElementById('dividendSection').scrollIntoView({behavior:'smooth'});" class="relative cursor-pointer bg-zinc-800 card-hover border border-zinc-700 text-zinc-400 p-4 rounded-2xl shadow-lg active:scale-95 transition-all select-none">
 <div class="flex items-center justify-between mb-1">
-<div class="text-zinc-400 text-base font-medium">配息總額</div>
+<div class="text-zinc-400 text-base font-medium">配息合計</div>
 <span class="inline-flex items-center gap-0.5 text-[11px] font-bold text-zinc-100 bg-zinc-700 border border-zinc-600 px-2 py-0.5 rounded-full">
 查詢
 <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -194,7 +195,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helv
 <th class="py-3 px-3">股票名稱 / 代號</th>
 <th class="py-3 px-3 text-right">每股配息</th>
 <th class="py-3 px-3 text-right">配息股數</th>
-<th class="py-3 px-3 text-right">配息總額</th>
+<th class="py-3 px-3 text-right">配息合計</th>
 <th class="py-3 px-3 text-center">操作</th>
 </tr>
 </thead>
@@ -1032,7 +1033,7 @@ function exportAllData() {
     });
   const holdingSheet = XLSX.utils.aoa_to_sheet([holdingHeaders, ...holdingRows]);
 
-  const dividendHeaders = ['除息日期', '股票名稱/代號', '每股配息', '配息股數', '配息總額'];
+  const dividendHeaders = ['除息日期', '股票名稱/代號', '每股配息', '配息股數', '配息合計'];
   const dividendRows = dividends.map(d => [
     d.date,
     d.displaySymbol || d.symbol,
@@ -1431,7 +1432,7 @@ function exportRealizedStats() {
 <script>
 function exportDividends() {
   const rows = document.querySelectorAll('#dividendBody tr');
-  const data = [['除息日期','股票名稱/代號','每股配息','配息股數','配息總額']];
+  const data = [['除息日期','股票名稱/代號','每股配息','配息股數','配息合計']];
   rows.forEach(row => {
     const cells = row.querySelectorAll('td');
     if (cells.length < 5) return;
