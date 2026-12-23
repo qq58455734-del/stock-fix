@@ -1106,7 +1106,7 @@ function parseDateStr(rawDate) {
   const rocMatch = str.match(/^(\d{2,3})-(\d{1,2})-(\d{1,2})/);
   if (rocMatch && parseInt(rocMatch[1], 10) < 1911) {
     const y = parseInt(rocMatch[1], 10) + 1911;
-    return `${y}-${roc7Match[2].padStart(2, '0')}-${roc7Match[3].padStart(2, '0')}`;
+    return `${y}-${rocMatch[2].padStart(2, '0')}-${rocMatch[3].padStart(2, '0')}`;
   }
   const compactMatch = str.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (compactMatch) {
