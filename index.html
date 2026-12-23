@@ -746,8 +746,8 @@ function calculatePortfolio() {
       item.totalCost += cost;
     } else if (tx.type === 'SELL') {
       const avgCost = item.shares > 0 ? (item.totalCost / item.shares) : 0;
-      sellCostBasis = costBasis;
       const costBasis = avgCost * tx.shares;
+      sellCostBasis = costBasis;
       const netProceeds = (tx.price * tx.shares) - fee;
       realizedPL = (item.shares > 0 || tx.importedPL === undefined || tx.importedPL === null)
         ? (netProceeds - costBasis)
