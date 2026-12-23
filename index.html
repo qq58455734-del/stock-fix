@@ -630,6 +630,15 @@ function addTransaction() {
   }
 
   const normKey = normalizeSymbol(rawSymbol);
+   if (type === 'SELL') {
+    const heldShares = transactions
+      .filter(tx => tx.symbol === normKey)
+      .reduce((sum, tx) => sum + (tx.type === 'BUY' ? Number(tx.shares) : -Number(tx.shares)), 0);
+    if (shares > heldShares) {
+      alert(`賣出股數超過持股！目前持有 ${heldShares} 股，無法賣出 ${shares} 股。`);
+      return;
+    }
+  }
   transactions.push({
     id: Date.now().toString() + Math.random().toString(36).substring(2, 7),
     date,
