@@ -737,6 +737,7 @@ function calculatePortfolio() {
     inventory[normKey].displayName = displayNames[normKey];
     const item = inventory[normKey];
     let realizedPL = null;
+    let sellCostBasis = 0;
     const fee = tx.fee || 0;
 
     if (tx.type === 'BUY') {
@@ -745,6 +746,7 @@ function calculatePortfolio() {
       item.totalCost += cost;
     } else if (tx.type === 'SELL') {
       const avgCost = item.shares > 0 ? (item.totalCost / item.shares) : 0;
+      sellCostBasis = costBasis;
       const costBasis = avgCost * tx.shares;
       const netProceeds = (tx.price * tx.shares) - fee;
       realizedPL = (item.shares > 0 || tx.importedPL === undefined || tx.importedPL === null)
@@ -757,7 +759,7 @@ function calculatePortfolio() {
       item.shares = Math.max(0, item.shares - tx.shares);
       item.totalCost = Math.max(0, item.totalCost - costBasis);
     }
-    return { ...tx, normKey, displayLabel: dispName, realizedPL };
+    return { ...tx, normKey, displayLabel: dispName, realizedPL, sellCostBasis };
   });
 
   let currentTotalCost = 0;
@@ -787,8 +789,7 @@ function calculatePortfolio() {
         if (!rangeStats[tx.date+'|'+tx.displayLabel]) {
           rangeStats[tx.date + '|' + tx.displayLabel] = { date: tx.date, label: tx.displayLabel, count: 0, sellAmount: 0, costBasis: 0, pl: 0 };
         }
-        const avgCost = inventory[tx.normKey] ? (inventory[tx.normKey].totalCost / Math.max(1, inventory[tx.normKey].shares)) : 0;
-        const costBasis = avgCost * tx.shares;
+        const costBasis = tx.sellCostBasis || 0;
         const fee = tx.fee || 0;
         const netAmount = (tx.price * tx.shares) - fee;
         rangeStats[tx.date+'|'+tx.displayLabel].count += 1;
