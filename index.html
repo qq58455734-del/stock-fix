@@ -1016,10 +1016,10 @@ function exportAllData() {
   const exportHoldings = confirm('匯出目前持股？');
   
   if (!exportHistory && !exportHoldings) return;
-  const { filteredHistory, inventory } = calculatePortfolio();
+  const { enrichedTx, inventory } = calculatePortfolio();
 
   const historyHeaders = ['日期', '方向', '股票代號/名稱', '成交單價', '股數', '手續費+交易稅', '已實現損益', '備註'];
-  const historyRows = filteredHistory.map(t => [
+  const historyRows = [...enrichedTx].reverse().map(t => [
     t.date,
     t.type === 'BUY' ? '買進' : '賣出',
     t.displayLabel,
