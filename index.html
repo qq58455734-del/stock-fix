@@ -1195,6 +1195,31 @@ function importFile(event) {
         }
       }
 
+      // 1b. 單獨配息檔（查詢匯出的 CSV）：只匯入配息，不當交易讀
+      if (!workbook.SheetNames.includes('配息紀錄') && !workbook.SheetNames.includes('歷史交易')) {
+        const firstRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1, defval: '' });
+        const head = (firstRows[0] || []).join('|');
+        if (head.includes('每股配息') && head.includes('配息股數')) {
+          let divCount = 0;
+          for (let r = 1; r < firstRows.length; r++) {
+            const row = firstRows[r];
+            if (!row || row.every(c => String(c).trim() === '')) continue;
+            const date = parseDateStr(row[0]);
+            const rawSymbol = String(row[1] || '').trim();
+            const perShare = parseNum(row[2]);
+            const shares = parseNum(row[3]);
+            if (date && rawSymbol && perShare > 0 && shares > 0) {
+              dividends.push({ id: Date.now().toString() + Math.random().toString(36).substring(2, 7), date, symbol: normalizeSymbol(rawSymbol), displaySymbol: rawSymbol, perShare, shares, totalDividend: perShare * shares });
+              divCount++;
+            }
+          }
+          saveDividends();
+          renderAll();
+          alert(`配息匯入完成！已新增 ${divCount} 筆配息紀錄。`);
+          return;
+        }
+      }
+
       // 2. 處理歷史交易紀錄 (優先處理歷史交易分頁，否則處理第一頁)
       const targetSheetName = workbook.SheetNames.includes('歷史交易') ? '歷史交易' : workbook.SheetNames[0];
       const firstSheet = workbook.Sheets[targetSheetName];
